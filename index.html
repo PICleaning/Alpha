@@ -202,7 +202,7 @@ svg.linechart{width:100%; height:140px;}
    (localStorage + IndexedDB), points/rewards + tier system
    ============================================================ */
 
-const APP_VERSION = '1.0.9';
+const APP_VERSION = '1.1.0';
 const STORAGE_KEY = 'alphaWorkoutData_v1';
 const IDB_NAME = 'AlphaWorkoutDB';
 const IDB_STORE = 'state';
@@ -264,8 +264,70 @@ const WORKOUT_PLAN = {
   Sunday: { focus:'Rest Day', exercises:[] }
 };
 
+/* Program 2 — begins automatically once Program 1's 4 weeks are complete */
+const WORKOUT_PLAN_2 = {
+  Monday: { focus:'Back (Thickness & Width) + Stairmaster', exercises:[
+    {id:'p2mon1', name:'Deadlift', type:'strength', sets:4, reps:'5-6', rest:'150 sec'},
+    {id:'p2mon2', name:'Wide Grip Pull-Ups', type:'strength', sets:4, reps:'8-10', rest:'90 sec'},
+    {id:'p2mon3', name:'Barbell Bent Over Row', type:'strength', sets:3, reps:'8-10', rest:'90 sec'},
+    {id:'p2mon4', name:'Seated Cable Row', type:'strength', sets:3, reps:'10-12', rest:'75 sec'},
+    {id:'p2mon5', name:'Stairmaster', type:'cardio', target:'300 calories', rest:'—'}
+  ]},
+  Tuesday: { focus:'Chest & Shoulders', exercises:[
+    {id:'p2tue1', name:'Incline Barbell Bench Press', type:'strength', sets:4, reps:'8-10', rest:'90 sec'},
+    {id:'p2tue2', name:'Flat Dumbbell Press', type:'strength', sets:3, reps:'10-12', rest:'75 sec'},
+    {id:'p2tue3', name:'Pec Deck Fly', type:'strength', sets:3, reps:'12-15', rest:'60 sec'},
+    {id:'p2tue4', name:'Arnold Press', type:'strength', sets:4, reps:'8-10', rest:'90 sec'},
+    {id:'p2tue5', name:'Cable Lateral Raise', type:'strength', sets:3, reps:'15', rest:'45 sec'},
+    {id:'p2tue6', name:'Face Pulls', type:'strength', sets:3, reps:'15', rest:'45 sec'},
+    {id:'p2tue7', name:'Dips (Finisher)', type:'strength', sets:2, reps:'Max', rest:'45 sec'}
+  ]},
+  Wednesday: { focus:'Cardio & Core', exercises:[
+    {id:'p2wed1', name:'Treadmill Run / Incline Walk', type:'cardio', target:'20-30 min', rest:'—'},
+    {id:'p2wed2', name:'Toes to Bar', type:'strength', sets:3, reps:'12', rest:'45 sec'},
+    {id:'p2wed3', name:'Cable Woodchopper', type:'strength', sets:3, reps:'15 / side', rest:'45 sec'},
+    {id:'p2wed4', name:'Side Plank', type:'strength', sets:3, reps:'45 sec hold / side', rest:'45 sec'},
+    {id:'p2wed5', name:'V-Ups', type:'strength', sets:3, reps:'15', rest:'45 sec'},
+    {id:'p2wed6', name:'Rowing Machine (HIIT)', type:'cardio', target:'3 x 30 sec', rest:'30 sec'}
+  ]},
+  Thursday: { focus:'Legs', exercises:[
+    {id:'p2thu1', name:'Front Squat', type:'strength', sets:4, reps:'8-10', rest:'120 sec'},
+    {id:'p2thu2', name:'Romanian Deadlift', type:'strength', sets:3, reps:'10', rest:'90 sec'},
+    {id:'p2thu3', name:'Bulgarian Split Squat', type:'strength', sets:3, reps:'10 / leg', rest:'75 sec'},
+    {id:'p2thu4', name:'Leg Extension', type:'strength', sets:3, reps:'12-15', rest:'60 sec'},
+    {id:'p2thu5', name:'Lying Leg Curl', type:'strength', sets:3, reps:'12-15', rest:'60 sec'},
+    {id:'p2thu6', name:'Seated Calf Raise', type:'strength', sets:4, reps:'15-20', rest:'45 sec'}
+  ]},
+  Friday: { focus:'Back 2 (Width Focus)', exercises:[
+    {id:'p2fri1', name:'Neutral Grip Pull-Ups', type:'strength', sets:4, reps:'8-10', rest:'90 sec'},
+    {id:'p2fri2', name:'Wide Grip Lat Pulldown', type:'strength', sets:4, reps:'10-12', rest:'90 sec'},
+    {id:'p2fri3', name:'Straight Arm Pulldown', type:'strength', sets:3, reps:'12-15', rest:'60 sec'},
+    {id:'p2fri4', name:'Single Arm Lat Pulldown', type:'strength', sets:3, reps:'10-12 / side', rest:'60 sec'}
+  ]},
+  Saturday: { focus:'Arms', exercises:[
+    {id:'p2sat1', name:'EZ Bar Bicep Curl', type:'strength', sets:3, reps:'10-12', rest:'60 sec'},
+    {id:'p2sat2', name:'Skull Crushers', type:'strength', sets:3, reps:'10-12', rest:'60 sec'},
+    {id:'p2sat3', name:'Preacher Curl', type:'strength', sets:3, reps:'12', rest:'60 sec'},
+    {id:'p2sat4', name:'Tricep Dips', type:'strength', sets:3, reps:'12', rest:'60 sec'},
+    {id:'p2sat5', name:'Cable Hammer Curl', type:'strength', sets:3, reps:'12-15', rest:'45 sec'},
+    {id:'p2sat6', name:'Overhead Cable Tricep Extension', type:'strength', sets:3, reps:'12-15', rest:'45 sec'}
+  ]},
+  Sunday: { focus:'Rest Day', exercises:[] }
+};
+
+/* Ordered list of programs. The last entry has weeks:null, meaning it stays
+   active indefinitely until a future update adds the next one after it. */
+const PROGRAMS = [
+  { label:'Program 1', weeks: PROGRAM_TOTAL_WEEKS, plan: WORKOUT_PLAN },
+  { label:'Program 2', weeks: null, plan: WORKOUT_PLAN_2 }
+];
+
 /* ---------------- changelog ---------------- */
 const CHANGELOG = [
+  { version:'1.1.0', items:[
+    'Replaced the old "2 continuous days with no exercise logged" penalty with a more precise rule: going more than 48 hours without logging any exercise now costs 10,000 points (can go negative).',
+    'Added Program 2, which automatically takes over once your current 4-week program wraps up. Upcoming Workouts now has a "Next Program" section to preview what is coming, and a "Program History" section that keeps a record of programs you have completed.'
+  ]},
   { version:'1.0.9', items:[
     'The Points and Rewards countdown for your body weight deadline now also shows seconds, updating live every second instead of every minute.'
   ]},
@@ -328,7 +390,8 @@ const PER_SET_POINTS = 25;
 const PR_REWARD = 2500;
 const BODYWEIGHT_LOG_REWARD = 2500;
 const BODYWEIGHT_MISS_PENALTY = 10000;
-const GAP_PENALTY = 10000;      // 2+ continuous days with no exercise logged
+const INACTIVITY_PENALTY = 10000;        // more than 48hrs since any exercise was logged
+const INACTIVITY_THRESHOLD_HOURS = 48;
 const WEEKLY_MISS_PENALTY = 50000; // fewer than 5 workout days in a Mon-Sun week
 const CARDIO_DAILY_CAP = 500;   // max points/day from calorie-based cardio logging
 const WEDNESDAY_MULTIPLIER = 4;
@@ -338,6 +401,12 @@ const DEV_TAP_WINDOW_MS = 2000;    // strict 2-second window from the first tap
 const DEV_TAP_SUCCESS_REWARD = 30000;
 const DEV_TAP_FAIL_PENALTY = 100000;
 const DEV_TAP_HIDE_DAYS = 14;      // once resolved (win or lose), hidden for 2 weeks
+const CLAIM_POINTS_TRIGGER_THRESHOLD = -100000; // only appears once points fall to/below this
+const CLAIM_TAP_REQUIRED = 5;
+const CLAIM_TAP_WINDOW_MS = 2000;
+const CLAIM_POINTS_MAX_ATTEMPTS = 2;   // lifetime cap, success or fail
+const CLAIM_POINTS_SUCCESS_VALUE = 50000; // resets balance to 0 then grants 50,000 -> net 50,000
+const CLAIM_POINTS_PENALTY = 50000;    // lost immediately on a wrong entry on the final attempt
 
 const TIERS = [
   { name:'Platinum', min:100000, color:'var(--green)' },
@@ -366,6 +435,9 @@ function niceDate(key){
   const d=parseDateKey(key);
   return d.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'});
 }
+function niceDateFull(d){
+  return d.toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'});
+}
 function getSundayOfWeek(date){
   const d=new Date(date); d.setHours(0,0,0,0);
   const day=d.getDay();
@@ -393,12 +465,15 @@ function defaultData(){
     settings: { allowPastEntries:false, wednesday4x:false },
     penalizedBodyWeightWeeks: [],
     evaluatedWeeks: [],
-    gapPenaltyAppliedFor: null,
+    lastExerciseLogAt: null,
+    inactivityPenaltyAppliedFor: null,
     forcedBronzeActive: false,
     firstEntryAwarded: false,
     newFeaturesSeen: false,
     skips: {},
-    devTapHiddenUntil: null
+    devTapHiddenUntil: null,
+    claimPointsAttempts: 0,
+    claimPointsUsedUp: false
   };
 }
 function loadData(){
@@ -519,6 +594,52 @@ function activeMultiplier(now){
   return 1;
 }
 
+/* ---------------- program selection (Program 1 -> Program 2 -> ...) ---------------- */
+function weeksElapsedFromCreation(refDate){
+  const programStartMonday = getMondayOfWeek(parseDateKey(data.createdAt));
+  const refMonday = getMondayOfWeek(refDate);
+  return Math.max(0, Math.floor(diffDays(refMonday, programStartMonday)/7));
+}
+function getProgramForWeekIndex(weeksElapsed){
+  let cursor = 0;
+  for(let i=0;i<PROGRAMS.length;i++){
+    const p = PROGRAMS[i];
+    const isLast = i===PROGRAMS.length-1;
+    if(isLast || p.weeks===null || weeksElapsed < cursor + p.weeks){
+      return { program:p, index:i, weekWithinProgram: weeksElapsed-cursor };
+    }
+    cursor += p.weeks;
+  }
+}
+function planSourceFor(dateKey){
+  const weeksElapsed = weeksElapsedFromCreation(parseDateKey(dateKey));
+  return getProgramForWeekIndex(weeksElapsed).program.plan;
+}
+function getProgramDateRange(index){
+  const programStartMonday = getMondayOfWeek(parseDateKey(data.createdAt));
+  let cursor = 0;
+  for(let i=0;i<index;i++){ cursor += (PROGRAMS[i].weeks||0); }
+  const startMonday = addDays(programStartMonday, cursor*7);
+  const weeks = PROGRAMS[index].weeks;
+  const endSunday = weeks ? addDays(startMonday, weeks*7 - 1) : null;
+  return { startMonday, endSunday };
+}
+function getProgramStatus(now){
+  now = now || new Date();
+  const weeksElapsed = weeksElapsedFromCreation(now);
+  const { program, index, weekWithinProgram } = getProgramForWeekIndex(weeksElapsed);
+  const weeksRemaining = (program.weeks!==null) ? Math.max(0, program.weeks - weekWithinProgram) : null;
+  return {
+    programIndex: index,
+    programLabel: program.label,
+    weekWithinProgram,
+    currentWeekNum: weekWithinProgram+1,
+    totalWeeks: program.weeks,
+    weeksRemaining,
+    hasNextProgram: (index+1) < PROGRAMS.length
+  };
+}
+
 /* ---------------- skip-a-day (workout rescheduling) ---------------- */
 function getEffectivePlan(dateKey){
   const d = parseDateKey(dateKey);
@@ -527,16 +648,17 @@ function getEffectivePlan(dateKey){
   const idx = dayIndexMonBased(d);
   const originalDayName = WEEK_ORDER[idx];
   const skip = data.skips[weekKey];
+  const planSource = planSourceFor(dateKey);
 
   if(!skip || idx < skip.dayIndex){
-    return { plan: WORKOUT_PLAN[originalDayName], note:null, isSkippedDay:false };
+    return { plan: planSource[originalDayName], note:null, isSkippedDay:false };
   }
   if(idx === skip.dayIndex){
     const nextName = WEEK_ORDER[idx+1] || 'next week';
     return { plan: { focus:'Skipped', exercises:[] }, note:`Skipped — rescheduled to ${nextName}`, isSkippedDay:true };
   }
   const sourceDayName = WEEK_ORDER[idx-1];
-  return { plan: WORKOUT_PLAN[sourceDayName], note:`Rescheduled from ${sourceDayName}`, isSkippedDay:false };
+  return { plan: planSource[sourceDayName], note:`Rescheduled from ${sourceDayName}`, isSkippedDay:false };
 }
 // Skip a Day is locked below Silver tier, only usable once per week, and Sunday can't be skipped (already rest).
 function canSkipToday(now){
@@ -556,17 +678,6 @@ function skipToday(){
   data.skips[weekKey] = { dayIndex: dayIndexMonBased(now), skippedDate: formatDateKey(now), appliedAt: Date.now() };
   persist();
   return { ok:true };
-}
-
-/* ---------------- program length countdown (Upcoming Workouts) ---------------- */
-function getProgramStatus(now){
-  now = now || new Date();
-  const programStartMonday = getMondayOfWeek(parseDateKey(data.createdAt));
-  const currentMonday = getMondayOfWeek(now);
-  const weeksElapsed = Math.max(0, Math.floor(diffDays(currentMonday, programStartMonday)/7));
-  const weeksRemaining = Math.max(0, PROGRAM_TOTAL_WEEKS - weeksElapsed);
-  const currentWeekNum = Math.min(weeksElapsed+1, PROGRAM_TOTAL_WEEKS);
-  return { weeksElapsed, weeksRemaining, currentWeekNum, totalWeeks: PROGRAM_TOTAL_WEEKS, complete: weeksRemaining<=0 };
 }
 
 /* ---------------- penalty engine ---------------- */
@@ -600,22 +711,17 @@ function runBodyWeightPenaltyCheck(now){
     data.penalizedBodyWeightWeeks.push(weekKey);
   }
 }
-function getLastWorkoutLogDate(){
-  const keys = Object.keys(data.workouts).filter(k=>data.workouts[k].entries && Object.keys(data.workouts[k].entries).length>0);
-  if(keys.length===0) return null;
-  keys.sort();
-  return parseDateKey(keys[keys.length-1]);
-}
-function runGapPenaltyCheck(now){
-  const last = getLastWorkoutLogDate();
-  const baseline = last || parseDateKey(data.createdAt);
-  const baselineKey = formatDateKey(baseline);
-  const today = new Date(now); today.setHours(0,0,0,0);
-  const gap = diffDays(today, baseline);
-  if(gap>=2 && data.gapPenaltyAppliedFor !== baselineKey){
-    data.points -= GAP_PENALTY;
-    data.pointsLog.unshift({ ts:new Date().toISOString(), delta:-GAP_PENALTY, reason:'No exercise logged for 2+ continuous days' });
-    data.gapPenaltyAppliedFor = baselineKey;
+// Inactivity penalty: more than 48 hours since the last time any exercise was logged.
+// Bounded to account creation so brand-new accounts are never retroactively penalized,
+// and only fires once per "silent stretch" — it resets as soon as the user logs again.
+function runInactivityPenaltyCheck(now){
+  const createdAtTs = parseDateKey(data.createdAt).getTime();
+  const baseTs = data.lastExerciseLogAt || createdAtTs;
+  const hoursSince = (now.getTime() - baseTs) / 3600000;
+  if(hoursSince > INACTIVITY_THRESHOLD_HOURS && data.inactivityPenaltyAppliedFor !== baseTs){
+    data.points -= INACTIVITY_PENALTY;
+    data.pointsLog.unshift({ ts:new Date().toISOString(), delta:-INACTIVITY_PENALTY, reason:'No exercise logged for more than 48 hours' });
+    data.inactivityPenaltyAppliedFor = baseTs;
   }
 }
 function countLoggedDaysInWeek(monday){
@@ -651,7 +757,7 @@ function runWeeklyMinimumCheck(now){
 function runPenaltyChecks(){
   const now = new Date();
   runBodyWeightPenaltyCheck(now);
-  runGapPenaltyCheck(now);
+  runInactivityPenaltyCheck(now);
   runWeeklyMinimumCheck(now);
   persist();
 }
@@ -701,6 +807,7 @@ function isCalorieCardio(ex){
 }
 function saveExercise(dateKey, exerciseName, type, sets, ex){
   const dayEntry = ensureDayEntry(dateKey);
+  data.lastExerciseLogAt = Date.now(); // refreshes the 48-hour inactivity baseline on every save
   dayEntry.entries[exerciseName] = sets;
   let sessionTotal = 0;
   const mult = activeMultiplier(); // based on the real current moment, not the logged date
@@ -930,6 +1037,7 @@ function renderMenu(){
 }
 function navigate(view, arg){
   clearBwCountdownInterval();
+  if(currentView==='settings' && view!=='settings'){ claimPointsInputVisible = false; }
   currentView = view;
   if(view==='pastlog') pastLogDateKey = arg;
   if(view==='newfeatures' && !data.newFeaturesSeen){
@@ -1190,17 +1298,37 @@ function renderPastLog(){
 }
 
 function renderUpcoming(){
-  const now = new Date();
-  const prog = getProgramStatus(now);
+  window._upcomingTab = window._upcomingTab || 'week';
+  const tab = window._upcomingTab;
+  const status = getProgramStatus(new Date());
 
   let html = `<div class="page-title">Upcoming Workouts</div>
-  <div class="page-sub">Next 7 days — view only, entries can't be made here.</div>
-  <div class="card notice-card" style="border-color:var(--green);">
-    <p style="color:var(--green);">📆 ${prog.complete
-      ? `This ${prog.totalWeeks}-week program is complete! A new workout plan is coming soon.`
-      : `Current Program: Week ${prog.currentWeekNum} of ${prog.totalWeeks} — ${prog.weeksRemaining} week${prog.weeksRemaining===1?'':'s'} remaining before your next plan.`}</p>
-  </div>
-  <div class="cards-grid">`;
+  <div class="page-sub">Preview your plan, see what's next, and look back at completed programs.</div>
+  <div class="pill-group">
+    <div class="pill ${tab==='week'?'active':''}" onclick="setUpcomingTab('week')">Next 7 Days</div>
+    <div class="pill ${tab==='nextprogram'?'active':''}" onclick="setUpcomingTab('nextprogram')">Next Program</div>
+    <div class="pill ${tab==='history'?'active':''}" onclick="setUpcomingTab('history')">Program History</div>
+  </div>`;
+
+  html += `<div class="card notice-card" style="border-color:var(--green);">
+    <p style="color:var(--green);">📆 ${status.programLabel} — Week ${status.currentWeekNum}${status.totalWeeks?` of ${status.totalWeeks}`:''}${status.weeksRemaining!==null ? ` — ${status.weeksRemaining} week${status.weeksRemaining===1?'':'s'} remaining before your next plan.` : ' — your current program.'}</p>
+  </div>`;
+
+  if(tab==='week'){
+    html += renderUpcomingWeekTab();
+  } else if(tab==='nextprogram'){
+    html += renderNextProgramTab(status);
+  } else if(tab==='history'){
+    html += renderProgramHistoryTab(status);
+  }
+
+  document.getElementById('app-content').innerHTML = html;
+}
+function setUpcomingTab(tab){ window._upcomingTab = tab; renderUpcoming(); }
+
+function renderUpcomingWeekTab(){
+  const now = new Date();
+  let html = `<p class="page-sub">Next 7 days — view only, entries can't be made here.</p><div class="cards-grid">`;
   for(let i=1;i<=7;i++){
     const d = addDays(now,i);
     const dateKey = formatDateKey(d);
@@ -1224,7 +1352,47 @@ function renderUpcoming(){
     html += `</div>`;
   }
   html += `</div>`;
-  document.getElementById('app-content').innerHTML = html;
+  return html;
+}
+
+function renderNextProgramTab(status){
+  const nextIndex = status.programIndex + 1;
+  if(nextIndex >= PROGRAMS.length){
+    return `<div class="card"><p class="empty-msg">No upcoming program scheduled yet — check back once more plans are added.</p></div>`;
+  }
+  const nextProgram = PROGRAMS[nextIndex];
+  let html = `<p class="page-sub">Full weekly breakdown of ${nextProgram.label}, starting automatically once ${status.programLabel} wraps up.</p><div class="cards-grid">`;
+  WEEK_ORDER.forEach(dayName=>{
+    const dayPlan = nextProgram.plan[dayName];
+    html += `<div class="card"><h4>${dayName}</h4><p class="page-sub" style="margin:4px 0 10px;">${dayPlan.focus}</p>`;
+    if(dayPlan.exercises.length===0){
+      html += `<p class="empty-msg" style="padding:8px 0;">Rest day</p>`;
+    } else {
+      dayPlan.exercises.forEach(ex=>{
+        html += `<div class="log-entry"><span>${ex.name}</span><span style="color:var(--text-dim); font-size:12px;">${ex.type==='strength'?`${ex.sets} x ${ex.reps}`:ex.target}</span></div>`;
+      });
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderProgramHistoryTab(status){
+  if(status.programIndex===0){
+    return `<div class="card"><p class="empty-msg">No completed programs yet — this is your first one.</p></div>`;
+  }
+  let html = `<p class="page-sub">Programs you have already completed.</p><div class="cards-grid">`;
+  for(let i=0;i<status.programIndex;i++){
+    const p = PROGRAMS[i];
+    const { startMonday, endSunday } = getProgramDateRange(i);
+    html += `<div class="card">
+      <div class="row-between"><h4>${p.label}</h4><span class="tag done">Completed</span></div>
+      <p class="page-sub" style="margin-top:6px;">${niceDateFull(startMonday)} — ${endSunday?niceDateFull(endSunday):''}</p>
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
 }
 
 function renderProgress(){
@@ -1472,7 +1640,7 @@ function renderPoints(){
     <h4>How to earn</h4>
     <p class="page-sub" style="margin-top:6px;">+${FIRST_ENTRY_BONUS.toLocaleString()} pts one-time bonus on your very first entry &nbsp;•&nbsp; +${PER_SET_POINTS} pts per set / exercise logged &nbsp;•&nbsp; +${PR_REWARD.toLocaleString()} pts for a new PR (heavier than any lift in the last 7 days) &nbsp;•&nbsp; +${BODYWEIGHT_LOG_REWARD.toLocaleString()} pts every time you log body weight &nbsp;•&nbsp; Cardio &amp; Stairmaster: 1 pt per calorie burned, capped at ${CARDIO_DAILY_CAP}/day &nbsp;•&nbsp; ${WEDNESDAY_MULTIPLIER}x points on Wednesdays if activated in Settings (Silver tier+)</p>
     <h4 style="margin-top:10px;">How you lose points</h4>
-    <p class="page-sub" style="margin-top:6px;">-${BODYWEIGHT_MISS_PENALTY.toLocaleString()} pts for missing the body weight window (Sun 7AM–Mon 11:59PM) — can go negative and compounds every week it's missed &nbsp;•&nbsp; -${GAP_PENALTY.toLocaleString()} pts for 2+ continuous days with no exercise logged &nbsp;•&nbsp; -${WEEKLY_MISS_PENALTY.toLocaleString()} pts and an immediate drop to Bronze tier for logging fewer than 5 workout days in a week</p>
+    <p class="page-sub" style="margin-top:6px;">-${BODYWEIGHT_MISS_PENALTY.toLocaleString()} pts for missing the body weight window (Sun 7AM–Mon 11:59PM) — can go negative and compounds every week it's missed &nbsp;•&nbsp; -${INACTIVITY_PENALTY.toLocaleString()} pts for going more than 48 hours without logging any exercise &nbsp;•&nbsp; -${WEEKLY_MISS_PENALTY.toLocaleString()} pts and an immediate drop to Bronze tier for logging fewer than 5 workout days in a week</p>
   </div>
   <div class="card"><h4>Activity Log</h4>`;
   if(data.pointsLog.length===0){
@@ -1513,6 +1681,48 @@ function renderNewFeatures(){
     html += `</div></div>`;
   });
   document.getElementById('app-content').innerHTML = html;
+}
+
+/* ---------------- hidden claim points recovery (undocumented on purpose) ---------------- */
+let claimTapState = { count:0, timer:null };
+let claimPointsInputVisible = false;
+function canShowClaimPoints(){
+  if(data.claimPointsUsedUp) return false;
+  return data.points <= CLAIM_POINTS_TRIGGER_THRESHOLD;
+}
+function handleClaimTap(){
+  if(!canShowClaimPoints()) return;
+  if(claimTapState.count===0){
+    claimTapState.count = 1;
+    claimTapState.timer = setTimeout(()=>{ claimTapState.count=0; claimTapState.timer=null; }, CLAIM_TAP_WINDOW_MS);
+  } else {
+    claimTapState.count++;
+    if(claimTapState.count===CLAIM_TAP_REQUIRED){
+      clearTimeout(claimTapState.timer);
+      claimTapState.count = 0;
+      claimTapState.timer = null;
+      claimPointsInputVisible = true;
+      renderSettings();
+    }
+  }
+}
+function submitClaimPoints(){
+  const el = document.getElementById('claim-points-input');
+  const val = el ? (el.value||'').trim() : '';
+  data.claimPointsAttempts = (data.claimPointsAttempts||0) + 1;
+  const attemptNum = data.claimPointsAttempts;
+  const isFinalAttempt = attemptNum >= CLAIM_POINTS_MAX_ATTEMPTS;
+  if(val === '50'){
+    data.points = CLAIM_POINTS_SUCCESS_VALUE;
+  } else if(isFinalAttempt){
+    data.points -= CLAIM_POINTS_PENALTY;
+  }
+  if(isFinalAttempt){
+    data.claimPointsUsedUp = true;
+  }
+  claimPointsInputVisible = false;
+  persist();
+  renderSettings();
 }
 
 function renderSettings(){
@@ -1558,6 +1768,17 @@ function renderSettings(){
     <p class="page-sub" style="margin-top:6px;">Signed in as <b style="color:var(--text);">${data.userName||'—'}</b></p>
     <p class="page-sub" style="margin-top:6px;">Preloaded exercises, sets, reps and rest times cannot be edited — you can only add extra custom exercises alongside them and log body weight. Once a set or exercise is logged it's locked and can't be edited, though you can still see it. Your data is stored on this device (localStorage + IndexedDB) and is retained indefinitely, well beyond 12 months, unless you or your browser explicitly clears site data — a guarantee no purely on-device web app can override, especially in private/incognito windows.</p>
   </div>`;
+  if(canShowClaimPoints()){
+    html += `<div class="card">
+      <p class="footer-note" onclick="handleClaimTap()" style="user-select:none; margin-top:0;">Claim Points</p>`;
+    if(claimPointsInputVisible){
+      html += `<div style="margin-top:8px;">
+        <input type="text" id="claim-points-input" placeholder="">
+        <button class="btn small" style="margin-top:8px;" onclick="submitClaimPoints()">Submit</button>
+      </div>`;
+    }
+    html += `</div>`;
+  }
   document.getElementById('app-content').innerHTML = html;
 }
 function toggleAllowPast(){
