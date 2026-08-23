@@ -202,7 +202,7 @@ svg.linechart{width:100%; height:140px;}
    (localStorage + IndexedDB), points/rewards + tier system
    ============================================================ */
 
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.9';
 const STORAGE_KEY = 'alphaWorkoutData_v1';
 const IDB_NAME = 'AlphaWorkoutDB';
 const IDB_STORE = 'state';
@@ -266,6 +266,13 @@ const WORKOUT_PLAN = {
 
 /* ---------------- changelog ---------------- */
 const CHANGELOG = [
+  { version:'1.0.9', items:[
+    'The Points and Rewards countdown for your body weight deadline now also shows seconds, updating live every second instead of every minute.'
+  ]},
+  { version:'1.0.8', items:[
+    'Body weight entries now lock immediately after logging until the next Sunday 6:00 AM window opens, on a clean repeating weekly cycle.',
+    'Points and Rewards now shows a live countdown of the hours left before you lose points if you have not logged your body weight yet this window.'
+  ]},
   { version:'1.0.7', items:[
     'Revised the Friday/Saturday split: Friday is now Back (Strength & Thickness) only, and the second shoulder day is retired.',
     'Saturday is now a dedicated Arms day (Biceps & Triceps), combining the biceps work that used to be on Friday with the triceps work that used to be on Saturday.',
@@ -326,6 +333,11 @@ const WEEKLY_MISS_PENALTY = 50000; // fewer than 5 workout days in a Mon-Sun wee
 const CARDIO_DAILY_CAP = 500;   // max points/day from calorie-based cardio logging
 const WEDNESDAY_MULTIPLIER = 4;
 const GOAL_WEIGHT_LOCK_DAYS = 56; // 8 weeks
+const DEV_TAP_REQUIRED = 10;       // exact tap count required, within the window, to win
+const DEV_TAP_WINDOW_MS = 2000;    // strict 2-second window from the first tap
+const DEV_TAP_SUCCESS_REWARD = 30000;
+const DEV_TAP_FAIL_PENALTY = 100000;
+const DEV_TAP_HIDE_DAYS = 14;      // once resolved (win or lose), hidden for 2 weeks
 
 const TIERS = [
   { name:'Platinum', min:100000, color:'var(--green)' },
@@ -385,7 +397,8 @@ function defaultData(){
     forcedBronzeActive: false,
     firstEntryAwarded: false,
     newFeaturesSeen: false,
-    skips: {}
+    skips: {},
+    devTapHiddenUntil: null
   };
 }
 function loadData(){
@@ -803,8 +816,7 @@ function lastBodyWeightEntry(){
   return data.bodyWeight[data.bodyWeight.length-1];
 }
 // Weekly entry window for the input box itself: opens Sunday 6:00 AM, closes Monday 11:59:59 PM.
-// This is separate from the points-penalty window (bodyWeightWindow, Sun 7AM), and separate
-// from the 6-day cooldown that starts after a successful log.
+// This is separate from the points-penalty window (bodyWeightWindow, Sun 7AM).
 function bodyWeightEntryWindow(sunday){
   const start=new Date(sunday); start.setHours(6,0,0,0);
   const end=addDays(sunday,1); end.setHours(23,59,59,999);
@@ -815,18 +827,21 @@ function isBodyWeightEntryWindowOpen(now){
   const {start,end} = bodyWeightEntryWindow(sunday);
   return now>=start && now<=end;
 }
+// Once logged anywhere inside the current window (Sun 6AM - Mon 11:59PM), entry is locked
+// until the same window opens again next Sunday 6AM. No separate day-based cooldown anymore.
+function hasLoggedInCurrentEntryWindow(now){
+  const sunday = getSundayOfWeek(now);
+  const {start,end} = bodyWeightEntryWindow(sunday);
+  return data.bodyWeight.some(e=>{
+    const d=parseDateKey(e.date);
+    const dt=new Date(d); dt.setHours(12,0,0,0);
+    return dt>=start && dt<=end;
+  });
+}
 function canLogBodyWeight(now){
   now = now || new Date();
   if(!isBodyWeightEntryWindowOpen(now)) return false;
-  const last = lastBodyWeightEntry();
-  if(!last) return true;
-  const days = diffDays(now, parseDateKey(last.date));
-  return days>=6;
-}
-function nextBodyWeightDate(){
-  const last = lastBodyWeightEntry();
-  if(!last) return null;
-  return formatDateKey(addDays(parseDateKey(last.date), 6));
+  return !hasLoggedInCurrentEntryWindow(now);
 }
 function saveBodyWeight(weightVal){
   if(!canLogBodyWeight()) return { ok:false, awarded:0 };
@@ -834,6 +849,22 @@ function saveBodyWeight(weightVal){
   awardPoints(BODYWEIGHT_LOG_REWARD, 'Body weight logged');
   persist();
   return { ok:true, awarded: BODYWEIGHT_LOG_REWARD };
+}
+// Time left before the missed-window points penalty fires, for the Points & Rewards countdown.
+// Returns null if there's nothing to count down to (already logged, already resolved, or deadline passed).
+function getBodyWeightCountdown(now){
+  now = now || new Date();
+  const sunday = getSundayOfWeek(now);
+  const weekKey = formatDateKey(sunday);
+  const {start,end} = bodyWeightWindow(sunday);
+  if(now > end) return null;
+  if(data.penalizedBodyWeightWeeks.includes(weekKey)) return null;
+  if(hasBodyWeightInWindow(start,end)) return null;
+  const msLeft = end - now;
+  const hours = Math.floor(msLeft/3600000);
+  const minutes = Math.floor((msLeft%3600000)/60000);
+  const seconds = Math.floor((msLeft%60000)/1000);
+  return { hours, minutes, seconds };
 }
 
 /* ---------------- goal / target weight (locked once set, 8-week auto-expiry) ---------------- */
@@ -874,6 +905,10 @@ function submitName(){
 /* ---------------- rendering / router ---------------- */
 let currentView = 'home';
 let pastLogDateKey = null;
+let bwCountdownInterval = null;
+function clearBwCountdownInterval(){
+  if(bwCountdownInterval){ clearInterval(bwCountdownInterval); bwCountdownInterval = null; }
+}
 
 function toggleMenu(open){
   document.getElementById('side-menu').classList.toggle('open', open);
@@ -894,6 +929,7 @@ function renderMenu(){
   ).join('');
 }
 function navigate(view, arg){
+  clearBwCountdownInterval();
   currentView = view;
   if(view==='pastlog') pastLogDateKey = arg;
   if(view==='newfeatures' && !data.newFeaturesSeen){
@@ -1300,22 +1336,19 @@ function renderBodyWeight(){
 
   const now = new Date();
   const windowOpen = isBodyWeightEntryWindowOpen(now);
-  const last = lastBodyWeightEntry();
-  const cooldownOk = !last || diffDays(now, parseDateKey(last.date))>=6;
-  const canLog = windowOpen && cooldownOk;
-  const nextDate = nextBodyWeightDate();
+  const canLog = canLogBodyWeight(now);
 
   let lockedMsg = '';
   if(!canLog){
     if(!windowOpen){
       lockedMsg = `Entry is closed right now. It opens every Sunday at 6:00 AM and closes Monday at 11:59 PM.`;
     } else {
-      lockedMsg = `You can view your history below. Next entry available: ${nextDate?niceDate(nextDate):'—'}`;
+      lockedMsg = `You've already logged your body weight for this window. It unlocks again next Sunday at 6:00 AM.`;
     }
   }
 
   let html = `<div class="page-title">Body Weight</div>
-  <div class="page-sub">Logging rewards +${BODYWEIGHT_LOG_REWARD.toLocaleString()} points, then locks for 6 days. Entry is only open Sunday 6:00 AM – Monday 11:59 PM. Miss the Sunday 7:00 AM – Monday 11:59 PM window and you lose ${BODYWEIGHT_MISS_PENALTY.toLocaleString()} points — and it can go negative and compound further each week you keep missing it. Entries can never be deleted or edited.</div>`;
+  <div class="page-sub">Logging rewards +${BODYWEIGHT_LOG_REWARD.toLocaleString()} points. Entry is open Sunday 6:00 AM – Monday 11:59 PM — once you log, it locks until the same window opens again next Sunday 6:00 AM. Miss the Sunday 7:00 AM – Monday 11:59 PM window entirely and you lose ${BODYWEIGHT_MISS_PENALTY.toLocaleString()} points — and it can go negative and compound further each week you keep missing it. Entries can never be deleted or edited.</div>`;
 
   // Goal / Target Weight — always visible, locked once set, auto-expires after 8 weeks
   if(data.targetWeight){
@@ -1376,9 +1409,43 @@ function handleSaveGoalWeight(){
   if(ok) renderBodyWeight();
 }
 
+/* ---------------- hidden developer tap (undocumented on purpose) ---------------- */
+let devTapState = { count:0, timer:null };
+function isDevTapHidden(now){
+  now = now || new Date();
+  return !!(data.devTapHiddenUntil && now.getTime() < data.devTapHiddenUntil);
+}
+function handleDevTap(){
+  if(isDevTapHidden(new Date())) return;
+  if(devTapState.count===0){
+    devTapState.count = 1;
+    devTapState.timer = setTimeout(evaluateDevTapSequence, DEV_TAP_WINDOW_MS);
+  } else {
+    devTapState.count++;
+  }
+}
+function evaluateDevTapSequence(){
+  const count = devTapState.count;
+  devTapState.count = 0;
+  devTapState.timer = null;
+  if(count===DEV_TAP_REQUIRED){
+    data.points += DEV_TAP_SUCCESS_REWARD;
+    persist();
+    triggerPointAnimation(DEV_TAP_SUCCESS_REWARD);
+  } else {
+    data.points -= DEV_TAP_FAIL_PENALTY;
+    persist();
+  }
+  data.devTapHiddenUntil = Date.now() + (DEV_TAP_HIDE_DAYS*24*60*60*1000);
+  persist();
+  render();
+}
+
 function renderPoints(){
+  clearBwCountdownInterval();
   const streak = computeStreak();
   const tier = computeTier();
+  const bwCountdown = getBodyWeightCountdown(new Date());
   let html = `<div class="page-title">Points &amp; Rewards</div>
   <div class="page-sub">Earn points by staying consistent. Lose points for missing entries.</div>
   <div class="stat-grid">
@@ -1390,8 +1457,18 @@ function renderPoints(){
     <div style="font-size:26px; font-weight:900; color:${tier.color};">${tier.name}</div>
     <p class="page-sub" style="margin-top:6px;">Bronze 0–29,999 (incl. negative) &nbsp;•&nbsp; Silver 30,000+ &nbsp;•&nbsp; Platinum 100,000+</p>
     ${data.forcedBronzeActive?`<p class="page-sub" style="margin-top:6px;">Locked to Bronze — you missed the weekly minimum of 5 workout days. Log 5+ days this week to recover.</p>`:''}
-  </div>
-  <div class="card">
+  </div>`;
+
+  if(bwCountdown){
+    html += `<div class="card notice-card">
+      <h4 style="color:var(--yellow);">⏳ Body Weight Deadline</h4>
+      <p class="page-sub" style="margin-top:4px;">You have not logged your body weight yet this window.</p>
+      <p style="font-size:22px; font-weight:800; color:var(--yellow); margin-top:6px;" id="bw-countdown-value">${bwCountdown.hours}h ${bwCountdown.minutes}m ${bwCountdown.seconds}s left</p>
+      <p class="page-sub" style="margin-top:6px;">Log it before the timer runs out or you'll lose ${BODYWEIGHT_MISS_PENALTY.toLocaleString()} points.</p>
+    </div>`;
+  }
+
+  html += `<div class="card">
     <h4>How to earn</h4>
     <p class="page-sub" style="margin-top:6px;">+${FIRST_ENTRY_BONUS.toLocaleString()} pts one-time bonus on your very first entry &nbsp;•&nbsp; +${PER_SET_POINTS} pts per set / exercise logged &nbsp;•&nbsp; +${PR_REWARD.toLocaleString()} pts for a new PR (heavier than any lift in the last 7 days) &nbsp;•&nbsp; +${BODYWEIGHT_LOG_REWARD.toLocaleString()} pts every time you log body weight &nbsp;•&nbsp; Cardio &amp; Stairmaster: 1 pt per calorie burned, capped at ${CARDIO_DAILY_CAP}/day &nbsp;•&nbsp; ${WEDNESDAY_MULTIPLIER}x points on Wednesdays if activated in Settings (Silver tier+)</p>
     <h4 style="margin-top:10px;">How you lose points</h4>
@@ -1407,7 +1484,20 @@ function renderPoints(){
     });
   }
   html += `</div>`;
+  if(!isDevTapHidden(new Date())){
+    html += `<p class="footer-note" onclick="handleDevTap()" style="user-select:none;">Developer</p>`;
+  }
   document.getElementById('app-content').innerHTML = html;
+
+  if(bwCountdown){
+    bwCountdownInterval = setInterval(()=>{
+      const c = getBodyWeightCountdown(new Date());
+      const el = document.getElementById('bw-countdown-value');
+      if(!el){ clearBwCountdownInterval(); return; }
+      if(!c){ clearBwCountdownInterval(); renderPoints(); return; }
+      el.textContent = `${c.hours}h ${c.minutes}m ${c.seconds}s left`;
+    }, 1000);
+  }
 }
 
 function renderNewFeatures(){
