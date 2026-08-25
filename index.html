@@ -18,6 +18,12 @@
   --text-dim:#9a9a9a;
   --danger:#ff5252;
 }
+body.admin-mode{
+  --green:#ff3b3b;
+  --green-dim:#b32424;
+  --yellow:#ff9900;
+  --yellow-dim:#b36b00;
+}
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{background:var(--bg); color:var(--text); font-family:'Segoe UI',Roboto,Arial,sans-serif; height:100%; width:100%; -webkit-tap-highlight-color:transparent;}
 body{min-height:100vh; overflow-x:hidden;}
@@ -202,7 +208,7 @@ svg.linechart{width:100%; height:140px;}
    (localStorage + IndexedDB), points/rewards + tier system
    ============================================================ */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const STORAGE_KEY = 'alphaWorkoutData_v1';
 const IDB_NAME = 'AlphaWorkoutDB';
 const IDB_STORE = 'state';
@@ -324,6 +330,11 @@ const PROGRAMS = [
 
 /* ---------------- changelog ---------------- */
 const CHANGELOG = [
+  { version:'1.1.1', items:[
+    'Recalculated PR rewards: the bonus for a new PR is now 175 points (down from 2,500), and it is capped at one PR bonus per day and three per week. Extra PRs beyond the cap still earn your normal exercise points.',
+    'Added Advanced Admin — a special mode with its own red-and-orange theme where you can manually adjust your points (increases capped at 500 per week; decreases are unlimited) and pause your workout program so Home stops advancing to the next day automatically.',
+    'Skip a Day now requires Platinum tier (100,000+ points) instead of Silver.'
+  ]},
   { version:'1.1.0', items:[
     'Replaced the old "2 continuous days with no exercise logged" penalty with a more precise rule: going more than 48 hours without logging any exercise now costs 10,000 points (can go negative).',
     'Added Program 2, which automatically takes over once your current 4-week program wraps up. Upcoming Workouts now has a "Next Program" section to preview what is coming, and a "Program History" section that keeps a record of programs you have completed.'
@@ -387,7 +398,8 @@ const CHANGELOG = [
 /* ---------------- reward constants ---------------- */
 const FIRST_ENTRY_BONUS = 10000;
 const PER_SET_POINTS = 25;
-const PR_REWARD = 2500;
+const PR_REWARD = 175;
+const PR_WEEKLY_CAP = 3; // max PR bonuses awarded per week (max 1/day within that)
 const BODYWEIGHT_LOG_REWARD = 2500;
 const BODYWEIGHT_MISS_PENALTY = 10000;
 const INACTIVITY_PENALTY = 10000;        // more than 48hrs since any exercise was logged
@@ -407,6 +419,9 @@ const CLAIM_TAP_WINDOW_MS = 2000;
 const CLAIM_POINTS_MAX_ATTEMPTS = 2;   // lifetime cap, success or fail
 const CLAIM_POINTS_SUCCESS_VALUE = 50000; // resets balance to 0 then grants 50,000 -> net 50,000
 const CLAIM_POINTS_PENALTY = 50000;    // lost immediately on a wrong entry on the final attempt
+const ADVANCED_ADMIN_TAP_REQUIRED = 5;
+const ADVANCED_ADMIN_TAP_WINDOW_MS = 2000;
+const ADMIN_WEEKLY_POINTS_INCREASE_CAP = 500;
 
 const TIERS = [
   { name:'Platinum', min:100000, color:'var(--green)' },
@@ -467,13 +482,18 @@ function defaultData(){
     evaluatedWeeks: [],
     lastExerciseLogAt: null,
     inactivityPenaltyAppliedFor: null,
+    prBonusWeeks: {},
     forcedBronzeActive: false,
     firstEntryAwarded: false,
     newFeaturesSeen: false,
     skips: {},
     devTapHiddenUntil: null,
     claimPointsAttempts: 0,
-    claimPointsUsedUp: false
+    claimPointsUsedUp: false,
+    advancedAdminActive: false,
+    adminPointsAddedThisWeek: {},
+    programPaused: false,
+    pinnedDateKey: null
   };
 }
 function loadData(){
@@ -529,6 +549,7 @@ async function reconcileStorage(){
   if(idbData && (idbData.updatedAt||0) > (data.updatedAt||0)){
     data = Object.assign(defaultData(), idbData);
     persist();
+    applyAdminTheme();
     render();
   } else {
     idbSave(data);
@@ -660,12 +681,12 @@ function getEffectivePlan(dateKey){
   const sourceDayName = WEEK_ORDER[idx-1];
   return { plan: planSource[sourceDayName], note:`Rescheduled from ${sourceDayName}`, isSkippedDay:false };
 }
-// Skip a Day is locked below Silver tier, only usable once per week, and Sunday can't be skipped (already rest).
+// Skip a Day is locked below Platinum tier, only usable once per week, and Sunday can't be skipped (already rest).
 function canSkipToday(now){
   const idx = dayIndexMonBased(now);
   if(idx===6) return { ok:false, reason:'Sunday is already a rest day — nothing to skip.' };
   const tier = computeTier();
-  if(tier.name==='Bronze') return { ok:false, reason:'Unlocks at Silver tier and above.' };
+  if(tier.name!=='Platinum') return { ok:false, reason:'Unlocks at Platinum tier (100,000+ points).' };
   const weekKey = formatDateKey(getMondayOfWeek(now));
   if(data.skips[weekKey]) return { ok:false, reason:'You already used your skip for this week. It resets Monday.' };
   return { ok:true };
@@ -766,17 +787,20 @@ function runPenaltyChecks(){
 function ensureDayEntry(dateKey){
   if(!data.workouts[dateKey]){
     const dName = dayNameForDate(parseDateKey(dateKey));
-    data.workouts[dateKey] = { day: dName, entries: {}, customExercises: [], awarded: {}, prAwarded: {}, cardioPointsAwarded: 0 };
+    data.workouts[dateKey] = { day: dName, entries: {}, customExercises: [], awarded: {}, prAwarded: {}, cardioPointsAwarded: 0, prBonusAwardedToday: false };
   } else {
     const w = data.workouts[dateKey];
     w.customExercises = w.customExercises || [];
     w.awarded = w.awarded || {};
     w.prAwarded = w.prAwarded || {};
     w.cardioPointsAwarded = w.cardioPointsAwarded || 0;
+    w.prBonusAwardedToday = w.prBonusAwardedToday || false;
   }
   return data.workouts[dateKey];
 }
-function checkOverload(exerciseName, dateKey, newMaxWeight){
+// Detects whether newMaxWeight is a genuine overload PR vs. the last 7 days — no side effects,
+// point-awarding + daily/weekly caps are handled by the caller (saveExercise).
+function isNewPR(exerciseName, dateKey, newMaxWeight){
   let priorMax = -Infinity;
   for(let i=1;i<=7;i++){
     const key = formatDateKey(addDays(parseDateKey(dateKey), -i));
@@ -786,11 +810,7 @@ function checkOverload(exerciseName, dateKey, newMaxWeight){
       if(m>priorMax) priorMax=m;
     }
   }
-  if(priorMax > -Infinity && newMaxWeight > priorMax){
-    awardPoints(PR_REWARD, `New PR on ${exerciseName}!`);
-    return true;
-  }
-  return false;
+  return priorMax > -Infinity && newMaxWeight > priorMax;
 }
 function findExerciseDef(exId, dateKey){
   const { plan } = getEffectivePlan(dateKey);
@@ -862,11 +882,22 @@ function saveExercise(dateKey, exerciseName, type, sets, ex){
   if(type==='strength'){
     const maxWeight = Math.max(...sets.map(s=>Number(s.weight)||0), 0);
     if(maxWeight>0 && !dayEntry.prAwarded[exerciseName]){
-      const isPR = checkOverload(exerciseName, dateKey, maxWeight);
-      if(isPR){
+      const achievedPR = isNewPR(exerciseName, dateKey, maxWeight);
+      if(achievedPR){
         dayEntry.prAwarded[exerciseName] = true;
-        sessionTotal += PR_REWARD;
-        prTriggered = true;
+        const weekKey = formatDateKey(getMondayOfWeek(parseDateKey(dateKey)));
+        data.prBonusWeeks = data.prBonusWeeks || {};
+        const weeklyCount = data.prBonusWeeks[weekKey] || 0;
+        const dailyUsed = !!dayEntry.prBonusAwardedToday;
+        if(!dailyUsed && weeklyCount < PR_WEEKLY_CAP){
+          awardPoints(PR_REWARD, `New PR on ${exerciseName}!`);
+          sessionTotal += PR_REWARD;
+          dayEntry.prBonusAwardedToday = true;
+          data.prBonusWeeks[weekKey] = weeklyCount + 1;
+          prTriggered = true;
+        }
+        // else: a genuine PR, but the daily or weekly cap was already reached —
+        // no bonus points this time; the normal set/log points above still apply.
       }
     }
   }
@@ -1203,20 +1234,31 @@ function openPastLog(){
   navigate('pastlog', val);
 }
 
+// While the workout program is paused, Home stays pinned on the day it was paused at
+// (or wherever it was manually advanced to) instead of following the real calendar date.
+function getTodayKeyForHome(){
+  if(data.programPaused && data.pinnedDateKey) return data.pinnedDateKey;
+  return formatDateKey(new Date());
+}
+
 function renderHome(){
-  const now = new Date();
-  const todayKey = formatDateKey(now);
-  const dayName = dayNameForDate(now);
+  const realNow = new Date();
+  const todayKey = getTodayKeyForHome();
+  const todayDate = parseDateKey(todayKey);
+  const dayName = dayNameForDate(todayDate);
   const { plan, note, isSkippedDay } = getEffectivePlan(todayKey);
   const dayEntry = data.workouts[todayKey];
 
   let html = `<div class="page-title">${dayName}</div>
-  <div class="page-sub">${now.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'})} — ${plan.focus}</div>`;
+  <div class="page-sub">${todayDate.toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'})} — ${plan.focus}</div>`;
 
+  if(data.programPaused){
+    html += `<div class="card notice-card"><p>⏸ Workout program paused — staying on ${dayName} until it's resumed or advanced in Advanced Admin.</p></div>`;
+  }
   if(note){
     html += `<div class="card notice-card"><p>🔁 ${note}</p></div>`;
   }
-  if(activeMultiplier(now)>1){
+  if(activeMultiplier(realNow)>1){
     html += `<div class="card notice-card" style="border-color:var(--green);"><p style="color:var(--green);">⚡ 4x Points Wednesday is active right now!</p></div>`;
   }
 
@@ -1246,7 +1288,7 @@ function renderHome(){
     html += `<div class="card">
       <h4>Missed a day?</h4>
       <p class="page-sub" style="margin:4px 0 10px;">Log a workout for a previous date.</p>
-      <input type="date" id="past-date-input" max="${formatDateKey(addDays(now,-1))}" min="${formatDateKey(addDays(now,-30))}">
+      <input type="date" id="past-date-input" max="${formatDateKey(addDays(todayDate,-1))}" min="${formatDateKey(addDays(todayDate,-30))}">
       <div style="margin-top:8px;"><button class="btn secondary small" onclick="openPastLog()">Log Past Workout</button></div>
     </div>`;
   }
@@ -1638,7 +1680,7 @@ function renderPoints(){
 
   html += `<div class="card">
     <h4>How to earn</h4>
-    <p class="page-sub" style="margin-top:6px;">+${FIRST_ENTRY_BONUS.toLocaleString()} pts one-time bonus on your very first entry &nbsp;•&nbsp; +${PER_SET_POINTS} pts per set / exercise logged &nbsp;•&nbsp; +${PR_REWARD.toLocaleString()} pts for a new PR (heavier than any lift in the last 7 days) &nbsp;•&nbsp; +${BODYWEIGHT_LOG_REWARD.toLocaleString()} pts every time you log body weight &nbsp;•&nbsp; Cardio &amp; Stairmaster: 1 pt per calorie burned, capped at ${CARDIO_DAILY_CAP}/day &nbsp;•&nbsp; ${WEDNESDAY_MULTIPLIER}x points on Wednesdays if activated in Settings (Silver tier+)</p>
+    <p class="page-sub" style="margin-top:6px;">+${FIRST_ENTRY_BONUS.toLocaleString()} pts one-time bonus on your very first entry &nbsp;•&nbsp; +${PER_SET_POINTS} pts per set / exercise logged &nbsp;•&nbsp; +${PR_REWARD.toLocaleString()} pts for a new PR (heavier than any lift in the last 7 days), up to ${PR_WEEKLY_CAP} per week &nbsp;•&nbsp; +${BODYWEIGHT_LOG_REWARD.toLocaleString()} pts every time you log body weight &nbsp;•&nbsp; Cardio &amp; Stairmaster: 1 pt per calorie burned, capped at ${CARDIO_DAILY_CAP}/day &nbsp;•&nbsp; ${WEDNESDAY_MULTIPLIER}x points on Wednesdays if activated in Settings (Silver tier+)</p>
     <h4 style="margin-top:10px;">How you lose points</h4>
     <p class="page-sub" style="margin-top:6px;">-${BODYWEIGHT_MISS_PENALTY.toLocaleString()} pts for missing the body weight window (Sun 7AM–Mon 11:59PM) — can go negative and compounds every week it's missed &nbsp;•&nbsp; -${INACTIVITY_PENALTY.toLocaleString()} pts for going more than 48 hours without logging any exercise &nbsp;•&nbsp; -${WEEKLY_MISS_PENALTY.toLocaleString()} pts and an immediate drop to Bronze tier for logging fewer than 5 workout days in a week</p>
   </div>
@@ -1725,6 +1767,76 @@ function submitClaimPoints(){
   renderSettings();
 }
 
+/* ---------------- hidden advanced admin (entry/exit mechanics undocumented on purpose) ---------------- */
+let adminTapState = { count:0, timer:null };
+function applyAdminTheme(){
+  if(document.body) document.body.classList.toggle('admin-mode', !!data.advancedAdminActive);
+}
+function handleAdvancedAdminTap(){
+  if(data.advancedAdminActive) return;
+  if(adminTapState.count===0){
+    adminTapState.count = 1;
+    adminTapState.timer = setTimeout(()=>{ adminTapState.count=0; adminTapState.timer=null; }, ADVANCED_ADMIN_TAP_WINDOW_MS);
+  } else {
+    adminTapState.count++;
+    if(adminTapState.count===ADVANCED_ADMIN_TAP_REQUIRED){
+      clearTimeout(adminTapState.timer);
+      adminTapState.count = 0;
+      adminTapState.timer = null;
+      data.advancedAdminActive = true;
+      persist();
+      applyAdminTheme();
+      renderSettings();
+    }
+  }
+}
+function exitAdvancedAdmin(){
+  data.advancedAdminActive = false;
+  persist();
+  applyAdminTheme();
+  renderSettings();
+}
+function submitAdminPoints(){
+  const el = document.getElementById('admin-points-input');
+  if(!el) return;
+  const val = Number(el.value);
+  if(!isFinite(val)) return;
+  const now = new Date();
+  const weekKey = formatDateKey(getMondayOfWeek(now));
+  const delta = val - data.points;
+  if(delta > 0){
+    data.adminPointsAddedThisWeek = data.adminPointsAddedThisWeek || {};
+    const used = data.adminPointsAddedThisWeek[weekKey] || 0;
+    const remaining = Math.max(0, ADMIN_WEEKLY_POINTS_INCREASE_CAP - used);
+    const allowed = Math.min(delta, remaining);
+    data.points += allowed;
+    data.adminPointsAddedThisWeek[weekKey] = used + allowed;
+  } else {
+    data.points = val;
+  }
+  persist();
+  renderSettings();
+}
+function toggleProgramPause(){
+  const el = document.getElementById('admin-pause-toggle');
+  const wantPaused = el ? el.checked : !data.programPaused;
+  if(wantPaused){
+    data.programPaused = true;
+    data.pinnedDateKey = data.pinnedDateKey || formatDateKey(new Date());
+  } else {
+    data.programPaused = false;
+    data.pinnedDateKey = null;
+  }
+  persist();
+  renderSettings();
+}
+function advancePinnedDay(){
+  if(!data.programPaused || !data.pinnedDateKey) return;
+  data.pinnedDateKey = formatDateKey(addDays(parseDateKey(data.pinnedDateKey), 1));
+  persist();
+  renderSettings();
+}
+
 function renderSettings(){
   const now = new Date();
   const skipCheck = canSkipToday(now);
@@ -1746,7 +1858,7 @@ function renderSettings(){
   </div>
   <div class="card ${skipCheck.ok?'':'locked-box'}">
     <div class="row-between"><h4>Skip a Day</h4>${skipCheck.ok?'':'<span class="badge-locked">Locked</span>'}</div>
-    <p class="page-sub" style="margin:4px 0 10px;">Can't make it to the gym today? Skip today's workout — it moves to tomorrow, and every day after shifts forward too. Your rest day gets used up this week instead of carrying over. Requires Silver tier or higher. One skip per week, resets Monday.</p>
+    <p class="page-sub" style="margin:4px 0 10px;">Can't make it to the gym today? Skip today's workout — it moves to tomorrow, and every day after shifts forward too. Your rest day gets used up this week instead of carrying over. Requires Platinum tier. One skip per week, resets Monday.</p>
     <button class="btn small" onclick="handleSkipToday()" ${skipCheck.ok?'':'disabled'}>Skip Today's Workout</button>
     ${skipCheck.ok?'':`<p class="page-sub" style="margin-top:8px;">${skipCheck.reason}</p>`}
   </div>
@@ -1768,6 +1880,32 @@ function renderSettings(){
     <p class="page-sub" style="margin-top:6px;">Signed in as <b style="color:var(--text);">${data.userName||'—'}</b></p>
     <p class="page-sub" style="margin-top:6px;">Preloaded exercises, sets, reps and rest times cannot be edited — you can only add extra custom exercises alongside them and log body weight. Once a set or exercise is logged it's locked and can't be edited, though you can still see it. Your data is stored on this device (localStorage + IndexedDB) and is retained indefinitely, well beyond 12 months, unless you or your browser explicitly clears site data — a guarantee no purely on-device web app can override, especially in private/incognito windows.</p>
   </div>`;
+  if(!data.advancedAdminActive){
+    html += `<div class="card">
+      <h4 onclick="handleAdvancedAdminTap()" style="cursor:default; user-select:none;">Advanced Admin</h4>
+    </div>`;
+  } else {
+    const weekKey = formatDateKey(getMondayOfWeek(now));
+    const used = (data.adminPointsAddedThisWeek && data.adminPointsAddedThisWeek[weekKey]) || 0;
+    const remaining = Math.max(0, ADMIN_WEEKLY_POINTS_INCREASE_CAP - used);
+    html += `<div class="card">
+      <div class="row-between"><h4>Advanced Admin</h4><button class="btn secondary small" onclick="exitAdvancedAdmin()">Exit Advanced Admin</button></div>
+      <p class="page-sub" style="margin-top:8px;">Adjust points directly. You can still increase points by up to ${remaining.toLocaleString()} more this week; decreases are unlimited.</p>
+      <input type="number" id="admin-points-input" value="${data.points}" style="margin-top:6px;">
+      <div style="margin-top:8px;"><button class="btn small" onclick="submitAdminPoints()">Update Points</button></div>
+      <div class="row-between" style="margin-top:16px;">
+        <div>
+          <h4>Pause Workout Program</h4>
+          <p class="page-sub" style="margin-top:4px;">While paused, Home stays on the pinned day instead of advancing automatically.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="admin-pause-toggle" ${data.programPaused?'checked':''} onchange="toggleProgramPause()">
+          <span class="slider-el"></span>
+        </label>
+      </div>
+      ${data.programPaused ? `<div style="margin-top:8px;"><button class="btn secondary small" onclick="advancePinnedDay()">Advance to Next Day (currently ${niceDate(data.pinnedDateKey)})</button></div>` : ''}
+    </div>`;
+  }
   if(canShowClaimPoints()){
     html += `<div class="card">
       <p class="footer-note" onclick="handleClaimTap()" style="user-select:none; margin-top:0;">Claim Points</p>`;
@@ -1810,6 +1948,7 @@ function render(){
 
 /* ---------------- init ---------------- */
 function initAppCore(){
+  applyAdminTheme();
   runPenaltyChecks();
   renderMenu();
   render();
