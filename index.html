@@ -232,6 +232,32 @@ nav.tabs button.on{color:var(--bg)}
 .setrow .input{padding:11px;text-align:center}
 .checkbtn{appearance:none;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);display:grid;place-items:center;color:var(--muted);transition:background .2s,color .2s,transform .15s var(--ease)}
 .checkbtn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);animation:pop .35s var(--ease)}
+.coachbtn{color:var(--accent)}
+.coachcard{cursor:pointer;position:relative;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 55%);border-color:color-mix(in srgb,var(--accent) 28%,var(--line));transition:transform .2s var(--ease)}
+.coachcard:active{transform:scale(.985)}
+.coachhero{display:flex;gap:16px;align-items:center;margin:4px 0 14px}
+.insight{display:flex;gap:12px;padding:14px;margin:8px 0;background:var(--surface);border:1px solid var(--line);border-radius:18px;animation:rise .45s var(--ease) both}
+.insight b{display:block;font-weight:750;line-height:1.3}
+.insight p{margin:4px 0 0;color:var(--text2);font-size:14px;font-weight:550}
+.insight .btn{margin-top:10px}
+.ibub{width:34px;height:34px;border-radius:12px;background:var(--surface2);display:grid;place-items:center;flex:none}
+.chat{display:flex;flex-direction:column;gap:8px;margin:6px 0 4px}
+.msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:14.5px;font-weight:550;line-height:1.45;animation:rise .35s var(--ease) both}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:6px}
+.msg.assistant{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg .bul{display:block;padding-left:14px;position:relative;margin:3px 0}
+.msg .bul::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite both}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.exname{cursor:pointer}
+.exname::after{content:" ›";color:var(--muted);font-weight:600}
+.setrow.locked .input{background:transparent;border-color:transparent;box-shadow:none;color:var(--text);opacity:.95}
+.setrow.locked .checkbtn{animation:none}
+.setrow.drop{margin-top:6px}
+.setrow.drop .sn{color:var(--accent);font-size:15px}
+.setrow.drop .input{padding:9px 11px;font-size:14px}
+.dropadd{appearance:none;display:flex;width:max-content;align-items:center;gap:5px;margin:7px 0 2px 36px;padding:5px 11px;border:1px dashed var(--surface3);border-radius:10px;background:none;color:var(--muted);font-size:12px;font-weight:750;transition:color .2s,border-color .2s}
+.dropadd:active{color:var(--text);border-color:var(--accent)}
 .sethead{display:grid;grid-template-columns:28px 1fr 1fr 46px;gap:8px;font-size:10.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-top:12px;text-align:center}
 
 /* weight chart */
@@ -299,7 +325,7 @@ nav.tabs button.on{color:var(--bg)}
 <div class="app">
   <header class="top">
     <div><div class="eyebrow" id="topEyebrow"></div><h1 id="topTitle">Food</h1></div>
-    <button class="iconbtn menubtn" id="btnMenu" data-act="menu" aria-label="Menu"></button>
+    <div class="row" style="flex:none;gap:8px"><button class="iconbtn menubtn coachbtn" id="btnCoach" data-act="coach" aria-label="Coach"></button><button class="iconbtn menubtn" id="btnMenu" data-act="menu" aria-label="Menu"></button></div>
   </header>
   <main id="view"></main>
 </div>
@@ -372,6 +398,8 @@ const ICONS = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   torch: '<path d="M8 3h8l-1 6H9zM9 9v10a3 3 0 0 0 6 0V9M12 13v2"/>',
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0zM9 7c0-1.5 1.5-1.5 1.5-3M13.5 7c0-1.5 1.5-1.5 1.5-3"/>',
+  spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'
 };
@@ -704,7 +732,103 @@ core|Side plank|bw|t|Obliques
 core|Pallof press|gym||Obliques
 core|Cable woodchop|gym||Obliques
 core|Plank|bw|t|Stability
-core|Dead bug|bw||Stability`;
+core|Dead bug|bw||Stability
+chest|Smith machine bench press|gym|c|Mid chest
+chest|Smith machine incline press|gym|c|Upper chest
+chest|Plate-loaded chest press|gym|c|Mid chest
+chest|Standing cable press|gym|c|Mid chest
+chest|Dumbbell floor press|db|c|Mid chest
+chest|Landmine squeeze press|gym|c|Upper chest
+chest|Single-arm cable fly|gym||Inner chest
+chest|Deficit push-ups|bw|c|Mid chest
+chest|Archer push-ups|bw|c|Mid chest
+chest|Weighted dips|gym|c|Lower chest
+back|Neutral-grip pull-ups|gym|c|Lats (width)
+back|Assisted pull-up machine|gym|c|Lats (width)
+back|Reverse-grip barbell row|gym|c|Lats (width)
+back|Kroc row|db|c|Lats (width)
+back|Cable pullover|gym||Lats (width)
+back|Meadows row|gym|c|Mid back (thickness)
+back|Seal row|gym|c|Mid back (thickness)
+back|Renegade row|db|c|Mid back (thickness)
+back|Towel table row|bw|c|Mid back (thickness)
+back|Face-away cable row|gym|c|Upper back
+back|Rack pull (back)|gym|c|Lower back
+back|Hyperextension (45°)|gym||Lower back
+shoulders|Smith machine overhead press|gym|c|Front delts
+shoulders|Push press|gym|c|Front delts
+shoulders|Z press|db|c|Front delts
+shoulders|Wall handstand push-ups|bw|c|Front delts
+shoulders|Cable front raise|gym||Front delts
+shoulders|Seated lateral raise|db||Side delts
+shoulders|Incline Y-raise|db||Side delts
+shoulders|Cable Y-raise|gym||Side delts
+shoulders|Partial lateral raise|db||Side delts
+shoulders|Single-arm cable rear delt fly|gym||Rear delts
+shoulders|Rear delt row|db||Rear delts
+shoulders|Band face pull|bw||Rear delts
+biceps|Machine preacher curl|gym||Short head
+biceps|Cable preacher curl|gym||Short head
+biceps|Waiter curl|db||Long head
+biceps|21s barbell curl|gym||Overall
+biceps|Zottman curl|db||Brachialis
+biceps|Band curl|bw||Overall
+biceps|Kettlebell curl|db||Overall
+triceps|JM press|gym|c|Overall
+triceps|Dip machine|gym|c|Overall
+triceps|Close-grip push-ups|bw|c|Overall
+triceps|Cable kickback|gym||Lateral head
+triceps|Reverse-grip pushdown|gym||Lateral head
+triceps|Cross-body cable extension|gym||Lateral head
+triceps|Tate press|db||Lateral head
+triceps|EZ-bar French press|gym||Long head
+triceps|Bodyweight skull crusher|bw||Long head
+forearms|Cable wrist curl|gym||Flexors
+forearms|Reverse cable curl|gym||Extensors
+forearms|Hammer lever lift|db||Extensors
+forearms|Towel hang|gym|t|Grip
+forearms|Gripper squeezes|bw||Grip
+forearms|Fingertip push-up hold|bw|t|Grip
+traps|Trap-bar shrug|gym||Upper traps
+traps|Behind-the-back barbell shrug|gym||Upper traps
+traps|Overhead shrug|gym||Upper traps
+traps|Snatch-grip high pull|gym|c|Upper traps
+traps|Kettlebell high pull|db|c|Upper traps
+traps|Scap pull-ups|gym||Mid traps
+traps|Prone reverse fly|db||Mid traps
+legs|Smith machine squat|gym|c|Quads
+legs|Pendulum squat|gym|c|Quads
+legs|Belt squat|gym|c|Quads
+legs|Dumbbell split squat|db|c|Quads
+legs|Jump squats|bw|c|Quads
+legs|Sissy squat|bw||Quads
+legs|Trap-bar deadlift|gym|c|Hamstrings
+legs|Stiff-leg deadlift|gym|c|Hamstrings
+legs|Single-leg Romanian deadlift|db|c|Hamstrings
+legs|Good morning|gym|c|Hamstrings
+legs|Glute-ham raise|gym||Hamstrings
+legs|Kettlebell swing|db|c|Glutes
+legs|Cable pull-through|gym||Glutes
+legs|Curtsy lunge|db|c|Glutes
+legs|Lateral lunge|db|c|Glutes
+legs|Frog pumps|bw||Glutes
+legs|Hip adduction machine|gym||Inner thighs
+legs|Copenhagen plank|bw|t|Inner thighs
+legs|Leg press calf raise|gym||Calves
+legs|Donkey calf raise|gym||Calves
+legs|Tibialis raise|bw||Calves
+core|Decline crunch|gym||Abs
+core|V-ups|bw||Abs
+core|Dragon flag|gym||Abs
+core|Captain's chair knee raise|gym||Lower abs
+core|Reverse crunch|bw||Lower abs
+core|Toes-to-bar|gym||Lower abs
+core|Suitcase carry|db|t|Obliques
+core|Landmine rotation|gym||Obliques
+core|Heel taps|bw||Obliques
+core|Hollow body hold|bw|t|Stability
+core|Bird dog|bw||Stability
+core|Stir the pot|gym||Stability`;
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const EX = EX_RAW.split('\n').map(l => { const [g, name, eq, fl, tg] = l.split('|'); return { id: slug(name), g, name, eq, c: fl.includes('c'), t: fl.includes('t'), tg }; });
@@ -978,9 +1102,9 @@ function trendSeries(ws) {
 }
 
 /* ---------- online food databases ---------- */
-async function fetchT(url, ms = 8000) {
+async function fetchT(url, ms = 8000, opts = {}) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
-  try { return await fetch(url, { signal: ctl.signal }); } finally { clearTimeout(t); }
+  try { return await fetch(url, { ...opts, signal: ctl.signal }); } finally { clearTimeout(t); }
 }
 const OFF_FIELDS = 'code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,countries_tags';
 function offToFood(p) {
@@ -1202,6 +1326,7 @@ function renderFood(v) {
   const yest = S.food[addDays(UI.date, -1)] || [];
   v.innerHTML = `
   <div class="hello">${esc(greeting())}</div>
+  ${coachCardHtml()}
   <div class="searchbar" id="tourSearch">
     <button class="search-fake" data-act="openSearch">${ic('search', 'sm')}<span>Search any food</span></button>
     <button class="micbtn" id="tourMic" data-act="voice" aria-label="Log by voice">${ic('mic')}</button>
@@ -1693,7 +1818,7 @@ function renderTrain(v) {
   const progPct = clamp((dayN + 1) / BLOCK_DAYS * 100, 0, 100), cPct = clamp(ck / (cs.burnWeek || 1) * 100, 0, 100);
   v.innerHTML = `
   ${ended ? `<section class="banner"><b style="font-size:18px">4 weeks done. Time for a new plan.</b><p>Tell the app your goal and what to focus on next. It builds a fresh block with new exercises.</p><button class="btn" data-act="wcheckin">Plan my next 4 weeks</button></section>` : ''}
-  ${act ? `<section class="banner"><b style="font-size:18px">Workout in progress</b><p>${esc(dayName(B.days[act.day] || {}))}</p><button class="btn" data-act="resumeWorkout">Resume</button></section>` : ''}
+  ${act ? `<section class="banner"><b style="font-size:18px">Workout in progress</b><p>${esc(dayName(B.days[act.day] || {}))} <span class="tag" data-rest hidden style="background:var(--on-accent);color:var(--accent)"></span></p><button class="btn" data-act="resumeWorkout">Resume</button></section>` : ''}
   <section class="card">
     <div class="eyebrow">This block</div>
     <div class="chips" style="margin:10px 0 0">${B.focus.map(f => `<span class="tag accent">${GL[f]}</span>`).join('')}<span class="tag">${EQ_LABEL[B.eq]}</span><span class="tag">${B.days.length} days a week</span></div>
@@ -1717,6 +1842,7 @@ function renderTrain(v) {
   </section>
   <section class="card"><h3>History</h3>${hist.length ? hist.map(h => `<button class="entry" data-act="${h.t === 'w' ? 'viewWorkout' : 'viewCardio'}" data-id="${h.id}"><div class="en"><div>${esc(h.name)}</div><div class="tiny muted" style="font-weight:600">${fmtDate(h.date)} · ${esc(h.sub)}</div></div>${ic('chevR', 'sm')}</button>`).join('') : '<p class="empty">Finished workouts and cardio show up here.</p>'}</section>
   <button class="btn ghost" data-act="wcheckin" style="margin:4px 0 8px">Change goal or focus</button>`;
+  if (act && act.restEnd) setTimeout(runRest, 0);
 }
 
 /* ---------- day editor ---------- */
@@ -1729,7 +1855,7 @@ function paintDay() {
   sh.innerHTML = `<div class="grab"></div>${head('Day ' + (i + 1) + ' · ' + dayName(d))}
     <div class="chips" style="margin:2px 0 6px">${d.groups.map((g, k) => `<span class="chip ${k === 0 ? 'main' : 'on'}" style="padding:7px 12px;font-size:13px">${k === 0 ? 'Main · ' : ''}${GL[g]}</span>`).join('')}<button class="chip" style="padding:7px 12px;font-size:13px" data-act="dMuscles">${ic('edit', 'xs')} Change muscles</button></div>
     <p class="tiny muted" style="margin:6px 0 4px;font-weight:600">Week ${info.week} · about ${estMinutes(d, info.week)} min</p>
-    ${d.ex.map((e, x) => { const X = EX_BY_ID[e.id] || {}; return `<div class="exrow"><div class="en"><div>${esc(exName(e.id))}</div><div class="tiny muted" style="font-weight:600">${setsForWeek(e, info.week)} × ${esc(e.reps)} · ${esc(X.tg || GL[e.g])}${X.eq ? ' · ' + EQ_TAG[X.eq] : ''}</div></div>
+    ${d.ex.map((e, x) => { const X = EX_BY_ID[e.id] || {}; return `<div class="exrow"><div class="en"><div class="exname" data-act="exInfo" data-id="${e.id}">${esc(exName(e.id))}</div><div class="tiny muted" style="font-weight:600">${setsForWeek(e, info.week)} × ${esc(e.reps)} · ${esc(X.tg || GL[e.g])}${X.eq ? ' · ' + EQ_TAG[X.eq] : ''}</div></div>
       ${e.main ? '<span class="tag accent">Main</span>' : `<span class="tag">${GL[e.g]}</span>`}
       <button class="iconbtn" data-act="dSwap" data-x="${x}" aria-label="Swap">${ic('swap', 'sm')}</button><button class="iconbtn" data-act="dRemove" data-x="${x}" aria-label="Remove">${ic('close', 'sm')}</button></div>`; }).join('')}
     <button class="addrow" data-act="dAdd">${ic('plus', 'sm')} Add exercise</button>
@@ -1887,66 +2013,108 @@ function beginWorkout(i) {
 }
 function showWorkout() {
   closeAllSheets();
-  UI.wsh = openSheet('', { full: true, onClose: () => { clearInterval(restInt); UI.wsh = null; render(); } });
+  UI.wsh = openSheet('', { full: true, onClose: () => { UI.wsh = null; render(); runRest(); } });
   paintWorkout();
 }
 A.resumeWorkout = () => { if (S.active) showWorkout(); };
+const fmtSet = (s, kg = ' kg × ') => (s.w !== '' && s.w != null ? s.w + kg : '') + s.r + ((s.drops || []).length ? ' ↓ ' + s.drops.map(d => (d.w !== '' && d.w != null ? d.w + kg : '') + d.r).join(' ↓ ') : '');
+function setRowHtml(xi, si, s, lo) {
+  const lk = !!s.done, ro = lk ? ' readonly tabindex="-1"' : '';
+  const pw = num(s.w) ? Math.round(num(s.w) * 0.8 / 2.5) * 2.5 : '';
+  const ids = `data-wx="${xi}" data-ws="${si}"`;
+  return `<div class="setrow ${lk ? 'locked' : ''}"><span class="sn">${si + 1}</span><input class="input" inputmode="decimal" ${ids} data-wf="w" value="${esc(s.w)}" placeholder="–" aria-label="Weight"${ro}><input class="input" inputmode="numeric" ${ids} data-wf="r" value="${esc(s.r)}" placeholder="${lo ? lo[0] : ''}" aria-label="Reps"${ro}><button class="checkbtn ${lk ? 'on' : ''}" data-act="wtick" data-x="${xi}" data-s="${si}" aria-label="${lk ? 'Set locked' : 'Log and lock set'}">${ic(lk ? 'lock' : 'check', 'sm')}</button></div>
+    ${(s.drops || []).map((d, di) => { const dl = !!d.done, dro = dl ? ' readonly tabindex="-1"' : ''; return `<div class="setrow drop ${dl ? 'locked' : ''}">${dl ? '<span class="sn" title="Drop set">↳</span>' : `<button class="sn" data-act="wdeldrop" data-x="${xi}" data-s="${si}" data-d="${di}" aria-label="Remove drop set" style="appearance:none;border:0;background:none;padding:0;color:var(--muted);display:grid;place-items:center">${ic('close', 'xs')}</button>`}<input class="input" inputmode="decimal" ${ids} data-wd="${di}" data-wf="w" value="${esc(d.w)}" placeholder="${pw || '–'}" aria-label="Drop set weight"${dro}><input class="input" inputmode="numeric" ${ids} data-wd="${di}" data-wf="r" value="${esc(d.r)}" placeholder="reps" aria-label="Drop set reps"${dro}><button class="checkbtn ${dl ? 'on' : ''}" data-act="wdtick" data-x="${xi}" data-s="${si}" data-d="${di}" aria-label="${dl ? 'Drop set locked' : 'Log and lock drop set'}">${ic(dl ? 'lock' : 'check', 'sm')}</button></div>`; }).join('')}
+    <div style="display:flex;gap:8px"><button class="dropadd" data-act="wdrop" data-x="${xi}" data-s="${si}">${ic('plus', 'xs')} Drop set</button>${s.extra && !lk && !(s.drops || []).some(d => d.done) ? `<button class="dropadd" data-act="wdelset" data-x="${xi}" data-s="${si}" style="margin-left:0">${ic('trash', 'xs')} Remove set</button>` : ''}</div>`;
+}
 function paintWorkout() {
   const a = S.active, sh = UI.wsh; if (!a || !sh) return;
   const day = S.block && S.block.no === a.block ? S.block.days[a.day] : null;
   const st = sh.scrollTop;
   const doneSets = a.ex.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0), allSets = a.ex.reduce((n, e) => n + e.sets.length, 0);
-  sh.innerHTML = `<div class="grab"></div><div class="shead"><button class="iconbtn" data-act="close" aria-label="Minimise">${ic('chevL')}</button><h2>${esc(day ? dayName(day) : 'Workout')}</h2><span class="tag accent" data-rest hidden></span></div>
+  sh.innerHTML = `<div class="grab"></div><div class="shead"><button class="iconbtn" data-act="close" aria-label="Minimise">${ic('chevL')}</button><h2>${esc(day ? dayName(day) : 'Workout')}</h2><button class="tag accent" data-rest data-act="skipRest" aria-label="Rest timer, tap to skip" style="border:0" hidden></button></div>
   <div class="prog" style="margin:4px 0 2px"><i style="width:${allSets ? doneSets / allSets * 100 : 0}%"></i></div><div class="tiny muted" style="font-weight:700">${doneSets} of ${allSets} sets done</div>
   ${a.ex.map((e, xi) => {
     const x = EX_BY_ID[e.id] || {}, ls = lastSets(e.id), lo = String(e.reps).match(/\d+/);
-    return `<div class="ex" style="animation-delay:${xi * 40}ms"><div class="ex-h"><div style="flex:1;min-width:0"><b>${esc(exName(e.id))}</b><div class="tiny muted" style="font-weight:600">${e.sets.length} × ${esc(e.reps)} · rest ${e.rest}s${x.tg ? ' · ' + esc(x.tg) : ''}${ls ? '<br>Last time: ' + esc(ls.map(s => (s.w !== '' && s.w != null ? s.w + 'kg×' : '') + s.r).join(', ')) : ''}</div></div>
+    return `<div class="ex" style="animation-delay:${xi * 40}ms"><div class="ex-h"><div style="flex:1;min-width:0"><b class="exname" data-act="exInfo" data-id="${e.id}">${esc(exName(e.id))}</b><div class="tiny muted" style="font-weight:600">${e.sets.length} × ${esc(e.reps)} · rest ${e.rest}s${x.tg ? ' · ' + esc(x.tg) : ''}${ls ? '<br>Last time: ' + esc(ls.map(s => fmtSet(s, 'kg×')).join(', ')) : ''}</div></div>
       <button class="iconbtn" data-act="wswap" data-x="${xi}" aria-label="Swap exercise">${ic('swap', 'sm')}</button><button class="iconbtn" data-act="wremove" data-x="${xi}" aria-label="Remove exercise">${ic('close', 'sm')}</button></div>
     <div class="sethead"><span>Set</span><span>${x.eq === 'bw' ? '+kg' : 'kg'}</span><span>${x.t ? 'secs' : 'reps'}</span><span></span></div>
-    ${e.sets.map((s, si) => `<div class="setrow"><span class="sn">${si + 1}</span><input class="input" inputmode="decimal" data-wx="${xi}" data-ws="${si}" data-wf="w" value="${esc(s.w)}" placeholder="–" aria-label="Weight"><input class="input" inputmode="numeric" data-wx="${xi}" data-ws="${si}" data-wf="r" value="${esc(s.r)}" placeholder="${lo ? lo[0] : ''}" aria-label="Reps"><button class="checkbtn ${s.done ? 'on' : ''}" data-act="wtick" data-x="${xi}" data-s="${si}" aria-label="Set done">${ic('check', 'sm')}</button></div>`).join('')}
+    ${e.sets.map((s, si) => setRowHtml(xi, si, s, lo)).join('')}
     <button class="addrow" data-act="waddset" data-x="${xi}">${ic('plus', 'sm')} Add set</button></div>`;
   }).join('')}
   <button class="btn ghost" data-act="waddex" style="margin-top:6px">${ic('plus', 'sm')} Add exercise</button>
   <div class="sfoot"><button class="btn accent" data-act="wfinishWorkout">Finish workout</button><button class="link" data-act="wdiscard" style="display:block;margin:14px auto 2px;color:var(--danger);text-decoration-color:var(--danger)">Discard workout</button></div>`;
   sh.scrollTop = st;
+  runRest();
 }
-function startRest(sec) {
+// The rest timer stores its finish time with the workout, so it stays exact when the phone
+// locks, the app is closed, or the page is reloaded; it just catches up when you come back.
+function startRest(sec) { if (!S.active) return; S.active.restEnd = Date.now() + sec * 1000; save(); runRest(); }
+function runRest() {
   clearInterval(restInt);
-  const end = Date.now() + sec * 1000;
   const tick = () => {
-    const pill = UI.wsh && UI.wsh.querySelector('[data-rest]');
-    if (!pill) { clearInterval(restInt); return; }
-    const left = Math.ceil((end - Date.now()) / 1000);
-    if (left <= 0) { pill.hidden = true; clearInterval(restInt); try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} toast('Rest over. Next set.'); return; }
-    pill.hidden = false;
-    pill.innerHTML = `${ic('timer', 'xs')} ${Math.floor(left / 60)}:${pad(left % 60)}`;
+    const a = S.active, pills = $$('[data-rest]');
+    if (!a || !a.restEnd) { pills.forEach(p => { p.hidden = true; }); clearInterval(restInt); return; }
+    const ms = a.restEnd - Date.now();
+    if (ms <= 0) {
+      const late = -ms; a.restEnd = null; save(); clearInterval(restInt);
+      pills.forEach(p => { p.hidden = true; });
+      if (!document.hidden && late < 15000) { try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} toast('Rest over. Next set.'); }
+      return;
+    }
+    const left = Math.ceil(ms / 1000);
+    pills.forEach(p => { p.hidden = false; p.innerHTML = `${ic('timer', 'xs')} ${Math.floor(left / 60)}:${pad(left % 60)}`; });
   };
-  tick(); restInt = setInterval(tick, 500);
+  tick(); restInt = setInterval(tick, 250);
 }
+A.skipRest = () => { if (S.active) { S.active.restEnd = null; save(); runRest(); } };
+['visibilitychange', 'pageshow', 'focus'].forEach(ev => window.addEventListener(ev, () => { if (!document.hidden && S.active && S.active.restEnd) runRest(); }));
 A.wtick = el => {
   const a = S.active; if (!a) return;
-  const xi = el.dataset.x, si = el.dataset.s, e = a.ex[+xi], s = e.sets[+si];
-  s.done = !s.done;
-  if (s.done && !String(s.r).trim()) {
-    const lo = String(e.reps).match(/\d+/);
-    if (lo) { s.r = lo[0]; const inp = UI.wsh.querySelector(`[data-wx="${xi}"][data-ws="${si}"][data-wf="r"]`); if (inp) inp.value = s.r; }
-  }
-  el.classList.toggle('on', s.done); save();
-  const doneSets = a.ex.reduce((n, x) => n + x.sets.filter(q => q.done).length, 0), all = a.ex.reduce((n, x) => n + x.sets.length, 0);
-  const bar = UI.wsh.querySelector('.prog i'); if (bar) bar.style.width = (doneSets / all * 100) + '%';
-  const lbl = bar && bar.parentElement.nextElementSibling; if (lbl) lbl.textContent = `${doneSets} of ${all} sets done`;
-  if (s.done) startRest(e.rest);
+  const xi = +el.dataset.x, si = +el.dataset.s, e = a.ex[xi], s = e.sets[si];
+  if (s.done) { toast("This set is locked. Logged sets can't be changed."); return; }
+  if (!String(s.r).trim()) { const lo = String(e.reps).match(/\d+/); if (!lo) { toast('Enter your reps first'); return; } s.r = lo[0]; }
+  const prev = Math.max(0, ...exHistory(e.id).map(h => h.e1), ...e.sets.filter((q, k) => k !== si && q.done).map(q => e1rm(q.w, q.r)));
+  s.done = true; s.at = Date.now(); save(); paintWorkout();
+  try { navigator.vibrate && navigator.vibrate(25); } catch (er) {}
+  const now = e1rm(s.w, s.r);
+  if (prev > 0 && now > prev + 0.1 && exHistory(e.id).length) toast(`New personal best on ${exName(e.id)}: est. max ${r1(now)} kg`);
+  else toast(`Set ${si + 1} logged and locked`);
+  startRest(e.rest);
 };
-A.waddset = el => { const e = S.active.ex[+el.dataset.x], l = e.sets[e.sets.length - 1]; e.sets.push({ w: l ? l.w : '', r: '', done: false }); save(); paintWorkout(); };
+A.wdrop = el => {
+  const s = S.active.ex[+el.dataset.x].sets[+el.dataset.s];
+  s.drops = s.drops || []; s.drops.push({ w: '', r: '', done: false }); save(); paintWorkout();
+  const di = s.drops.length - 1, inp = UI.wsh.querySelector(`[data-wx="${el.dataset.x}"][data-ws="${el.dataset.s}"][data-wd="${di}"][data-wf="w"]`);
+  if (inp) setTimeout(() => inp.focus(), 50);
+};
+A.wdtick = el => {
+  const s = S.active.ex[+el.dataset.x].sets[+el.dataset.s], d = s.drops[+el.dataset.d];
+  if (d.done) { toast("This drop set is locked. Logged sets can't be changed."); return; }
+  if (!String(d.r).trim()) { toast('Enter the reps for this drop set first'); return; }
+  d.done = true; d.at = Date.now(); save(); paintWorkout(); toast('Drop set logged and locked');
+};
+A.waddset = el => { const e = S.active.ex[+el.dataset.x], l = e.sets[e.sets.length - 1]; e.sets.push({ w: l ? l.w : '', r: '', done: false, extra: true }); save(); paintWorkout(); };
+A.wdelset = el => {
+  const e = S.active.ex[+el.dataset.x], si = +el.dataset.s, s = e.sets[si];
+  if (!s || !s.extra) { toast("Planned sets can't be removed"); return; }
+  if (s.done || (s.drops || []).some(d => d.done)) { toast("This set is logged, so it can't be removed"); return; }
+  e.sets.splice(si, 1); save(); paintWorkout(); toast('Extra set removed');
+};
+A.wdeldrop = el => {
+  const s = S.active.ex[+el.dataset.x].sets[+el.dataset.s], di = +el.dataset.d;
+  if (!s.drops || !s.drops[di] || s.drops[di].done) { toast("This drop set is logged, so it can't be removed"); return; }
+  s.drops.splice(di, 1); save(); paintWorkout();
+};
 A.wswap = el => {
   const a = S.active, xi = +el.dataset.x, e = a.ex[xi];
+  if (e.sets.some(s => s.done)) { toast("You've logged sets for this one, so it can't be swapped. Add a new exercise instead."); return; }
   openPicker({ title: 'Swap ' + exName(e.id), groups: [e.g], group: e.g, have: a.ex.map(x => x.id), swapOf: e.id,
     onPick: nx => { const n = e.sets.length; Object.assign(e, { id: nx.id, g: nx.g, sets: newSets(nx, n) }); save(); paintWorkout(); toast('Swapped to ' + nx.name + ' for today'); } });
 };
 A.wremove = el => {
   const a = S.active, xi = +el.dataset.x, e = a.ex[xi];
-  const go = () => { a.ex.splice(xi, 1); save(); paintWorkout(); toast('Removed for today'); };
-  if (e.sets.some(s => s.done)) confirmSheet('Remove exercise?', `You've logged sets for ${exName(e.id)}. Remove it from today's workout?`, 'Remove', go); else go();
+  if (e.sets.some(s => s.done)) { toast("This exercise has locked sets, so it can't be removed."); return; }
+  a.ex.splice(xi, 1); save(); paintWorkout(); toast('Removed for today');
 };
 A.waddex = () => {
   const a = S.active, day = S.block && S.block.no === a.block ? S.block.days[a.day] : null;
@@ -1956,7 +2124,12 @@ A.waddex = () => {
 };
 A.wfinishWorkout = () => {
   const a = S.active; if (!a) return;
-  const ex = a.ex.map(e => ({ id: e.id, sets: e.sets.filter(s => s.done || String(s.r).trim()).map(s => ({ w: num(s.w) ?? '', r: num(s.r) ?? 0 })) })).filter(e => e.sets.length);
+  const ex = a.ex.map(e => ({ id: e.id, sets: e.sets.filter(s => s.done || String(s.r).trim()).map(s => {
+    const o = { w: num(s.w) ?? '', r: num(s.r) ?? 0 };
+    const dr = (s.drops || []).filter(d => d.done || String(d.r).trim()).map(d => ({ w: num(d.w) ?? '', r: num(d.r) ?? 0 }));
+    if (dr.length) o.drops = dr;
+    return o;
+  }) })).filter(e => e.sets.length);
   if (!ex.length) { toast('Tick off at least one set first'); return; }
   const day = S.block && S.block.no === a.block ? S.block.days[a.day] : null;
   const dur = clamp(Math.round((Date.now() - a.start) / 60000), 1, 240);
@@ -1968,7 +2141,7 @@ A.wdiscard = () => confirmSheet('Discard workout?', 'The sets you logged in this
 A.viewWorkout = el => {
   const w = S.workouts.find(x => x.id === el.dataset.id); if (!w) return;
   const sh = openSheet(`${head(w.name)}<p class="small muted" style="margin:0 0 8px;font-weight:600">${fmtDate(w.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${w.dur} min · Block ${w.block}, week ${w.week}</p>
-    ${w.ex.map(e => `<div class="li"><div style="flex:1"><div style="font-weight:700">${esc(exName(e.id))}</div><div class="tiny muted" style="font-weight:600">${e.sets.map(s => (s.w !== '' && s.w != null ? s.w + ' kg × ' : '') + s.r).join(' · ')}</div></div></div>`).join('')}
+    ${w.ex.map(e => `<div class="li"><div style="flex:1"><div style="font-weight:700">${esc(exName(e.id))}</div><div class="tiny muted" style="font-weight:600">${e.sets.map(s => esc(fmtSet(s))).join(' · ')}</div></div></div>`).join('')}
     <div class="sfoot"><button class="btn danger" data-k="del">${ic('trash', 'sm')} Delete workout</button></div>`);
   sh.querySelector('[data-k="del"]').addEventListener('click', () => confirmSheet('Delete workout?', 'This removes it from your history.', 'Delete', () => { S.workouts = S.workouts.filter(x => x.id !== w.id); save(); closeAllSheets(); render(); }));
 };
@@ -2290,6 +2463,297 @@ function openDiet(after) {
 }
 A.dietSetup = () => openDiet();
 
+/* ---------- COACH: on-device analysis of the user's own data ---------- */
+const e1rm = (w, r) => { w = num(w); r = num(r); if (!w || !r || r > 15) return 0; return r === 1 ? w : w * (1 + r / 30); };
+const bestE1 = sets => Math.max(0, ...sets.flatMap(s => [e1rm(s.w, s.r), ...(s.drops || []).map(d => e1rm(d.w, d.r))]));
+function exHistory(id) {
+  return S.workouts.filter(w => w.ex.some(e => e.id === id)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0))
+    .map(w => { const e = w.ex.find(x => x.id === id); const vol = e.sets.reduce((a, s) => a + (num(s.w) || 0) * (num(s.r) || 0), 0); return { date: w.date, sets: e.sets, e1: bestE1(e.sets), vol, top: e.sets.reduce((b, s) => (num(s.w) || 0) > (num(b.w) || 0) ? s : b, e.sets[0]) }; });
+}
+const repHi = reps => { const m = String(reps).match(/(\d+)\D+(\d+)/); return m ? +m[2] : num(String(reps).match(/\d+/)?.[0]) || 10; };
+const daysAgo = n => addDays(today(), -n);
+function firstActivity() {
+  const ds = [...Object.keys(S.food).filter(d => (S.food[d] || []).length), ...S.weights.map(w => w.date), ...S.workouts.map(w => w.date)].sort();
+  return ds[0] || today();
+}
+function goalScore() {
+  const T = S.targets; if (!T) return null;
+  const days = [...Array(7)].map((_, i) => daysAgo(i + 1));
+  const logged = days.filter(d => (S.food[d] || []).length);
+  const cal = logged.filter(d => Math.abs(dayTotals(d).kcal - T.kcal) <= T.kcal * 0.1).length / 7;
+  const pro = logged.filter(d => dayTotals(d).p >= T.protein * 0.9).length / 7;
+  const planned = S.block ? S.block.days.length : 3;
+  const tr = Math.min(1, S.workouts.filter(w => w.date >= days[6] && w.date < today()).length / planned);
+  const wi = Math.min(1, S.weights.filter(w => w.date >= days[6] && w.date < today()).length / 4);
+  const parts = [
+    { k: 'Calories on target', v: cal, w: 30 }, { k: 'Protein target hit', v: pro, w: 25 }, { k: 'Workouts done', v: tr, w: 25 },
+    { k: 'Weigh-ins', v: wi, w: 10 }, { k: 'Days logged', v: logged.length / 7, w: 10 }
+  ];
+  return { score: Math.round(parts.reduce((a, p) => a + p.v * p.w, 0)), parts, fresh: daysBetween(firstActivity(), today()) < 7 };
+}
+const TIPS = [
+  'Get 20–40 g of protein at each meal rather than most of it at dinner. Spreading it out builds more muscle.',
+  'A 10-minute walk after your biggest meal helps blood sugar and adds easy steps.',
+  'Sleep 7–9 hours. Short sleep raises hunger and makes training feel harder.',
+  'Drink a glass of water before each meal; it is an easy way to stay hydrated and feel fuller.',
+  'Pre-log tomorrow\'s breakfast tonight. Planning ahead makes the day run on autopilot.',
+  'Fill half your plate with vegetables. Big volume, few calories.',
+  'Weigh in every morning after the toilet and before eating. Daily numbers bounce; the trend is what counts.',
+  'Leave 1–2 reps in the tank on most sets and push the last set harder.',
+  'Add weight only when you hit the top of the rep range on every set.',
+  'Keep cooked chicken, Greek yoghurt or eggs ready in the fridge for quick protein.',
+  'Liquid calories add up quickly. Check drinks, sauces and oils when you log.',
+  'Eating out? Pick the protein first, then add carbs and sauce on the side.',
+  'On rest days keep your steps up. Movement outside the gym burns more than most workouts.',
+  'Most people under-log by 20–30%. Weigh food for a week to calibrate your eye.',
+  'A slow week on the scale is normal. Salt, carbs and sleep move water weight around.',
+  'Warm up with 1–2 lighter sets of your first exercise before your working sets.',
+  'Write down why you started. Reading it on a tough day helps.',
+  'Coffee is fine, but not within 8 hours of bedtime if sleep is an issue.',
+  'High-fibre carbs like oats, lentils and fruit keep you fuller for longer.',
+  'Consistency beats perfection: 80% on plan, every week, wins.'
+];
+function coachInsights() {
+  const out = [], T = S.targets, t = today();
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const tot = dayTotals(t), todayLogged = (S.food[t] || []).length > 0;
+  if (!T) return [{ pri: 9, icon: 'target', tone: 'info', t: 'Set up your plan', d: 'Your coach needs your goal to give advice.', act: { label: 'Set up', run: () => startWizard('full') } }];
+  // protein pacing
+  if (h >= 11 && (todayLogged || h >= 14)) {
+    const exp = T.protein * clamp((h - 7) / 13, 0, 1), behind = exp - tot.p;
+    const late = exp >= T.protein * 0.95;
+    if (behind > 25 && T.protein - tot.p > 30) out.push({ pri: 8, icon: 'target', tone: 'warn', t: late ? `${r0(T.protein - tot.p)} g of protein still to go today` : `${r0(behind)} g behind on protein`,
+      d: `${late ? `You've had ${r0(tot.p)} g of your ${r0(T.protein)} g so far.` : `By now you'd usually have about ${r0(exp)} g of your ${r0(T.protein)} g.`} Make your next meal protein-first: ${S.diet && !S.diet.eats.some(e => ['chicken', 'beef', 'fish'].includes(e)) ? 'paneer, tofu, Greek yoghurt or lentils' : 'chicken, eggs, Greek yoghurt or a shake'}.`,
+      act: S.settings.meals ? { label: 'Meal ideas', run: () => { UI.tab = 'meals'; UI.mdate = t; render(true); } } : { label: 'Add food', run: () => openSearch(defaultMeal()) } });
+  }
+  // evening calories
+  if (h >= 19 && todayLogged) {
+    const left = T.kcal - tot.kcal;
+    if (left > 600) out.push({ pri: 6, icon: 'food', tone: 'info', t: `${fmt(left)} kcal still to eat today`, d: 'Eating far under target slows recovery and often leads to overeating tomorrow. A proper dinner with protein is part of the plan.', act: { label: 'Add dinner', run: () => openSearch('dinner') } });
+    else if (left < -150) out.push({ pri: 5, icon: 'flame', tone: 'warn', t: `${fmt(-left)} kcal over today`, d: 'One day won\'t change anything. Don\'t cut tomorrow; just get back to plan and add a 30-minute walk if you like.' });
+  }
+  // weigh-in
+  const ws = weightStats();
+  const lastW = ws.last ? ws.last.date : null;
+  if (lastW !== t && h < 11) out.push({ pri: 7, icon: 'scale', tone: 'info', t: 'Weigh in before breakfast', d: 'Morning weigh-ins give the cleanest trend line.', act: { label: 'Log weight', run: () => { UI.tab = 'weight'; render(true); setTimeout(() => { const i = $('#wIn'); if (i) i.focus(); }, 300); } } });
+  else if (lastW && daysBetween(lastW, t) >= 4) out.push({ pri: 6, icon: 'scale', tone: 'warn', t: `No weigh-in for ${daysBetween(lastW, t)} days`, d: 'Without regular weigh-ins the coach can\'t tell if your calories are right.', act: { label: 'Log weight', run: () => { UI.tab = 'weight'; render(true); } } });
+  // trend vs plan
+  if (ws.rate != null && ws.tr.length >= 4 && S.goal) {
+    const span = daysBetween(ws.tr[0].date, ws.last.date), kg = ws.last.t;
+    if (S.goal.type === 'lose') {
+      const safe = Math.min(1, kg * 0.01);
+      if (ws.rate < -safe * 1.15 && span >= 10) out.push({ pri: 8, icon: 'scale', tone: 'warn', t: `Losing ${r1(-ws.rate)} kg a week: faster than planned`, d: `Above ${r1(safe)} kg a week you start losing muscle. Eat about 150 kcal more a day (an extra yoghurt or a slice of toast).`, act: { label: 'Raise target 150', run: () => { S.targets.kcal += 150; S.targets.carbs += 38; save(); render(); toast('Daily target raised by 150 kcal'); } } });
+      else if (ws.rate > -0.1 && span >= 14) out.push({ pri: 8, icon: 'scale', tone: 'warn', t: 'Weight has stalled for 2 weeks', d: 'First check logging is accurate (oils, sauces, drinks). If it is, cut 150 kcal a day or add 2,000 steps.', act: { label: 'Cut target 150', run: () => { S.targets.kcal -= 150; S.targets.carbs = Math.max(50, S.targets.carbs - 38); save(); render(); toast('Daily target lowered by 150 kcal'); } } });
+      else if (T.weeklyChange < -0.2 && ws.rate > T.weeklyChange * 0.5 && span >= 14) out.push({ pri: 7, icon: 'scale', tone: 'warn', t: `Losing ${r1(Math.max(0, -ws.rate))} kg a week, slower than the plan`,
+        d: `Your plan aims for about ${r1(-T.weeklyChange)} kg a week. Before cutting calories, tighten logging (weigh food, log oils and drinks) and hit your step target for a week.`, act: { label: 'Cut target 100', run: () => { S.targets.kcal -= 100; S.targets.carbs = Math.max(50, S.targets.carbs - 25); save(); render(); toast('Daily target lowered by 100 kcal'); } } });
+      else if (ws.rate < -0.05 && S.goal.targetKg) { const wks = (S.goal.targetKg - kg) / ws.rate; if (wks > 0 && wks < 150) out.push({ pri: 4, icon: 'check', tone: 'good', t: `On track: ${r1(-ws.rate)} kg a week`, d: `At this pace you reach ${r1(S.goal.targetKg)} kg around ${fmtDate(addDays(t, Math.round(wks * 7)), { day: 'numeric', month: 'long' })}. Keep doing what you're doing.` }); }
+    } else if (S.goal.type === 'muscle' && span >= 14) {
+      if (ws.rate < 0.05) out.push({ pri: 7, icon: 'scale', tone: 'warn', t: 'Not gaining yet', d: 'Muscle needs a small surplus. Add about 150 kcal a day.', act: { label: 'Raise target 150', run: () => { S.targets.kcal += 150; S.targets.carbs += 38; save(); render(); toast('Daily target raised by 150 kcal'); } } });
+      else if (ws.rate > 0.6) out.push({ pri: 6, icon: 'scale', tone: 'warn', t: `Gaining ${r1(ws.rate)} kg a week`, d: 'That\'s faster than muscle grows; most of it is fat. Trim about 150 kcal a day.' });
+    }
+  }
+  // training
+  const bi = blockInfo();
+  if (bi && !bi.ended) {
+    const { B, week, wkEnd } = bi;
+    const done = new Set(S.workouts.filter(w => w.block === B.no && w.week === week).map(w => w.day));
+    const next = B.days.findIndex((_, i) => !done.has(i));
+    const trainedToday = S.workouts.some(w => w.date === t);
+    const lastWo = S.workouts.length ? S.workouts.map(w => w.date).sort().pop() : null;
+    const gap = lastWo ? daysBetween(lastWo, t) : null;
+    const leftSessions = B.days.length - done.size, daysLeft = daysBetween(t, wkEnd) + 1;
+    if (next >= 0 && !trainedToday) {
+      const d = B.days[next];
+      out.push({ pri: gap != null && gap >= 3 ? 8 : 6, icon: 'dumbbell', tone: gap >= 3 ? 'warn' : 'info',
+        t: gap != null && gap >= 3 ? `${gap} days since your last session` : `Up next: ${dayName(d)}`,
+        d: `${gap != null && gap >= 3 ? `Next up is ${dayName(d)}. ` : ''}${d.ex.length} exercises, about ${estMinutes(d, week)} min.${leftSessions > daysLeft ? ` You have ${leftSessions} sessions left and ${daysLeft} day${daysLeft === 1 ? '' : 's'} in this week, so consider combining or prioritising your main muscles.` : ''}`,
+        act: { label: 'Start workout', run: () => beginWorkout(next) } });
+      // progressive overload hints for that day
+      const ups = d.ex.map(e => {
+        const hist = exHistory(e.id); if (!hist.length) return null;
+        const lastS = hist[hist.length - 1].sets, hi = repHi(e.reps);
+        if (lastS.length >= 2 && lastS.every(s => (num(s.r) || 0) >= hi) && num(lastS[0].w)) return `${exName(e.id)}: try ${r1(num(lastS[0].w) + 2.5)} kg`;
+        return null;
+      }).filter(Boolean);
+      if (ups.length) out.push({ pri: 7, icon: 'dumbbell', tone: 'good', t: 'Time to add weight', d: `You hit the top of the rep range on every set last time. ${ups.slice(0, 3).join('; ')}.` });
+    }
+    // weekly sets per focus muscle
+    const since = daysAgo(6), sets = {};
+    S.workouts.filter(w => w.date >= since).forEach(w => w.ex.forEach(e => { const g = (EX_BY_ID[e.id] || {}).g; if (g) sets[g] = (sets[g] || 0) + e.sets.length + e.sets.reduce((a, s) => a + (s.drops || []).length, 0); }));
+    const low = (B.focus || []).filter(g => g !== 'cardio' && (sets[g] || 0) < 10 && S.workouts.some(w => w.date >= since));
+    if (low.length && daysBetween(B.start, t) >= 5) out.push({ pri: 5, icon: 'target', tone: 'info', t: `${low.map(g => GL[g]).join(' & ')}: under 10 sets this week`, d: `Focus muscles grow best with 10–20 hard sets a week. You've done ${low.map(g => `${sets[g] || 0} for ${GL[g].toLowerCase()}`).join(' and ')}. Add an exercise or a set or two.` });
+    // cardio
+    const cs = T.cardio; if (cs) {
+      const cw = S.cardio.filter(c => c.date >= bi.wkStart && c.date <= wkEnd).length, need = cs.sessions - cw;
+      if (need > 0 && need >= daysLeft) out.push({ pri: 6, icon: 'flame', tone: 'warn', t: `${need} cardio session${need > 1 ? 's' : ''} left this week`, d: `Only ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go. A ${cs.minutes}-minute incline walk or bike counts.`, act: { label: 'Log cardio', run: () => A.logCardio() } });
+    }
+  }
+  // personal bests from the last workout
+  const lw = S.workouts.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).pop();
+  if (lw && daysBetween(lw.date, t) <= 2) {
+    const prs = lw.ex.filter(e => { const h = exHistory(e.id).filter(x => x.date < lw.date); const prev = Math.max(0, ...h.map(x => x.e1)); return prev > 0 && bestE1(e.sets) > prev + 0.1; }).map(e => exName(e.id));
+    if (prs.length) out.push({ pri: 6, icon: 'check', tone: 'good', t: `New personal best${prs.length > 1 ? 's' : ''}`, d: `${prs.slice(0, 3).join(', ')}. Strength is going up, which means the plan is working.` });
+  }
+  // weekend pattern
+  const d28 = [...Array(28)].map((_, i) => daysAgo(i + 1)).filter(d => (S.food[d] || []).length);
+  const wkend = d28.filter(d => [0, 6].includes(parseYmd(d).getDay())), wkday = d28.filter(d => ![0, 6].includes(parseYmd(d).getDay()));
+  if (wkend.length >= 2 && wkday.length >= 4) {
+    const avg = l => l.reduce((a, d) => a + dayTotals(d).kcal, 0) / l.length, diff = avg(wkend) - avg(wkday);
+    if (diff > 300) out.push({ pri: 5, icon: 'food', tone: 'warn', t: `Weekends run ${fmt(diff)} kcal higher`, d: `That adds about ${fmt(diff * 2)} kcal every week and can wipe out a big part of your weekday deficit. Plan one treat meal and keep the rest of the weekend like a weekday.` });
+  }
+  // logging streak / gaps
+  let streak = 0; for (let i = 1; i < 60; i++) { if ((S.food[daysAgo(i)] || []).length) streak++; else break; }
+  if (streak >= 3) out.push({ pri: 3, icon: 'check', tone: 'good', t: `${streak}-day logging streak`, d: 'Consistent logging is the single best predictor of results. Keep it going.' });
+  else if (!(S.food[daysAgo(1)] || []).length && Object.keys(S.food).some(d => d < t && (S.food[d] || []).length)) out.push({ pri: 4, icon: 'food', tone: 'info', t: 'Nothing logged yesterday', d: 'Fill it in from memory if you can; gaps make your weekly averages less accurate.', act: { label: 'Log yesterday', run: () => { UI.tab = 'food'; UI.date = daysAgo(1); render(true); } } });
+  // tip of the day
+  out.push({ pri: 1, icon: 'info', tone: 'info', t: 'Tip of the day', d: TIPS[Math.floor(parseYmd(t).getTime() / 864e5) % TIPS.length] });
+  return out.sort((a, b) => b.pri - a.pri);
+}
+function weekReview() {
+  const range = (a, b) => [...Array(7)].map((_, i) => daysAgo(a + i));
+  const sum = days => {
+    const lg = days.filter(d => (S.food[d] || []).length);
+    const avg = k => lg.length ? lg.reduce((a, d) => a + dayTotals(d)[k], 0) / lg.length : null;
+    const wo = S.workouts.filter(w => days.includes(w.date));
+    return { kcal: avg('kcal'), p: avg('p'), wo: wo.length, sets: wo.reduce((a, w) => a + w.ex.reduce((b, e) => b + e.sets.length, 0), 0), cardio: S.cardio.filter(c => days.includes(c.date)).reduce((a, c) => a + c.kcal, 0), logged: lg.length };
+  };
+  return { now: sum(range(0)), prev: sum(range(7)) };
+}
+
+/* ---------- coach UI ---------- */
+const TONE = { good: 'var(--accent)', warn: 'var(--c)', info: 'var(--text2)' };
+function scoreRing(sc, size = 64, stroke = 7) {
+  const r = (size - stroke) / 2, C = 2 * Math.PI * r, v = sc ? sc.score : 0;
+  return `<div style="position:relative;width:${size}px;height:${size}px;flex:none"><svg width="${size}" height="${size}" style="transform:rotate(-90deg)"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="${stroke}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--accent)" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - v / 100)}" style="transition:stroke-dashoffset 1s var(--ease)"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:${size > 70 ? 26 : 17}px;letter-spacing:-.03em">${sc && !sc.fresh ? v : '–'}</div></div>`;
+}
+function coachCardHtml() {
+  if (!S.onboarded) return '';
+  const ins = coachInsights(), top = ins[0], sc = goalScore();
+  UI.coachTop = top;
+  return `<section class="card coachcard" id="tourCoach" data-act="coach" role="button" aria-label="Open coach">
+    <div class="row" style="gap:14px;align-items:center">${scoreRing(sc, 58, 6)}
+    <div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--accent)">${ic('spark', 'xs')} Coach</div><div style="font-weight:750;margin-top:3px;line-height:1.3">${esc(top.t)}</div><div class="tiny muted" style="font-weight:600;margin-top:2px">${ins.length - 1 > 0 ? `+${ins.length - 1} more insight${ins.length > 2 ? 's' : ''}` : 'Tap for your briefing'}</div></div>${ic('chevR', 'sm')}</div></section>`;
+}
+A.coach = () => openCoach();
+function openCoach() {
+  const ins = coachInsights(), sc = goalScore(), wr = weekReview();
+  UI.coachActs = ins.map(i => i.act && i.act.run);
+  const cmp = (a, b, f = fmt, unit = '') => a == null ? '–' : `${f(a)}${unit}${b != null && b && r0(a) !== r0(b) ? ` <span class="tiny" style="color:${a >= b ? 'var(--accent)' : 'var(--muted)'}">${a >= b ? '▲' : '▼'} ${f(Math.abs(a - b))}</span>` : ''}`;
+  const sh = openSheet(`${head('Coach')}
+    <div class="coachhero">
+      ${scoreRing(sc, 92, 9)}
+      <div style="flex:1"><div class="eyebrow">Goal score · last 7 days</div><div style="font-weight:800;font-size:20px;letter-spacing:-.02em;margin:4px 0 2px">${sc ? (sc.fresh ? 'Building your baseline' : sc.score >= 80 ? 'Excellent week' : sc.score >= 60 ? 'Solid, keep pushing' : sc.score >= 40 ? 'Room to tighten up' : 'Let\'s get back on track') : ''}</div>
+      <div class="tiny muted" style="font-weight:600">${sc && sc.fresh ? 'Your score appears after your first week of logging.' : 'How closely your last 7 days matched your plan.'}</div></div>
+    </div>
+    ${sc && !sc.fresh ? `<div class="card" style="margin-top:0">${sc.parts.map(p => `<div style="margin:6px 0 10px"><div class="row" style="justify-content:space-between"><span class="small" style="font-weight:650">${p.k}</span><span class="tiny muted" style="flex:none;font-weight:700">${r0(p.v * 100)}%</span></div><div class="bar" style="margin-top:6px"><i style="width:${p.v * 100}%"></i></div></div>`).join('')}</div>` : ''}
+    <div class="sect">Today's briefing</div>
+    ${ins.map((i, k) => `<div class="insight"><span class="ibub" style="color:${TONE[i.tone]}">${ic(i.icon, 'sm')}</span><div style="flex:1;min-width:0"><b>${esc(i.t)}</b><p>${esc(i.d)}</p>${i.act ? `<button class="btn small ghost" data-act="coachAct" data-k="${k}">${esc(i.act.label)}</button>` : ''}</div></div>`).join('')}
+    <div class="sect">This week vs last week</div>
+    <div class="card" style="margin-top:6px">
+      <div class="kv"><span>Average calories</span><b>${cmp(wr.now.kcal, wr.prev.kcal)}</b></div>
+      <div class="kv"><span>Average protein</span><b>${cmp(wr.now.p, wr.prev.p, r0, ' g')}</b></div>
+      <div class="kv"><span>Workouts</span><b>${cmp(wr.now.wo, wr.prev.wo, String)}</b></div>
+      <div class="kv"><span>Working sets</span><b>${cmp(wr.now.sets, wr.prev.sets, String)}</b></div>
+      <div class="kv"><span>Cardio burned</span><b>${cmp(wr.now.cardio, wr.prev.cardio, fmt, ' kcal')}</b></div>
+      <div class="kv"><span>Days logged</span><b>${wr.now.logged}/7</b></div>
+    </div>
+    <div class="sect"><span style="display:inline-flex;gap:6px;align-items:center">${ic('spark', 'xs')} Ask Coach AI</span></div>
+    ${aiReady() ? `<div class="chat" data-chat>${chatHtml()}</div>
+      <div class="chips scroll" style="margin:10px -18px 8px;padding:2px 18px">${['Plan my food for the rest of today', 'Why isn\'t my weight moving?', 'How do I grow my back faster?', 'Review my last workout'].map(q => `<button class="chip" data-act="askQ" data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+      <div class="row"><input class="input" data-askin placeholder="Ask anything about your plan" autocomplete="off"><button class="btn small accent" data-act="askGo" style="flex:none">${ic('chevR', 'sm')}</button></div>
+      <p class="tiny muted" style="font-weight:550;margin-top:8px">Answers use your logged data and are sent to Anthropic's Claude with your own API key. Not medical advice.</p>`
+    : `<div class="card" style="margin-top:6px"><b>Chat with an AI coach about your data</b><p class="small muted" style="font-weight:550;margin:6px 0 12px">Ask things like "plan my dinner to hit protein" or "why has my weight stalled?" and get answers based on your own logs. It needs a Claude API key from console.anthropic.com (usage is billed to your Anthropic account, usually cents a day).</p><button class="btn ghost" data-act="coachSettings">Add API key in Settings</button></div>`}
+    <p class="tiny muted" style="font-weight:550;margin:16px 0 0">The briefing and score are worked out on this phone from your own logs. Nothing leaves the device unless you use Ask Coach AI.</p>`, { full: true, onClose: () => { UI.coachSh = null; } });
+  UI.coachSh = sh;
+  const inp = sh.querySelector('[data-askin]'); if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') A.askGo(); });
+}
+A.coachAct = el => { const fn = UI.coachActs && UI.coachActs[+el.dataset.k]; if (!fn) return; closeAllSheets(); setTimeout(fn, 120); };
+A.coachSettings = () => { closeAllSheets(); setTimeout(() => { A.settings(); setTimeout(() => { const k = topSheet() && topSheet().querySelector('[data-k="aikey"]'); if (k) k.scrollIntoView({ block: 'center' }); }, 450); }, 150); };
+
+/* ---------- Ask Coach AI (optional, user's own Anthropic API key) ---------- */
+const aiReady = () => !!(S.settings.aiKey || '').trim();
+UI.chat = [];
+function mdLite(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,3} (.+)$/gm, '<b>$1</b>').replace(/^[-•] (.+)$/gm, '<span class="bul">$1</span>').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+}
+function chatHtml() {
+  if (!UI.chat.length) return '<p class="small muted" style="font-weight:550;margin:0">Ask a question or tap a suggestion.</p>';
+  return UI.chat.map(m => `<div class="msg ${m.role}">${m.role === 'user' ? esc(m.content) : m.pending ? '<span class="typing"><i></i><i></i><i></i></span>' : mdLite(m.content)}</div>`).join('');
+}
+function coachContext() {
+  const t = today(), days = [...Array(14)].map((_, i) => daysAgo(i));
+  const ws = weightStats(), bi = blockInfo();
+  return JSON.stringify({
+    today: t, time: new Date().toTimeString().slice(0, 5),
+    profile: S.profile ? { sex: S.profile.sex, age: S.profile.age, heightCm: S.profile.height } : null,
+    goal: S.goal ? { type: S.goal.type, startKg: S.goal.firstKg, targetKg: S.goal.targetKg, weeks: S.goal.weeks, startDate: S.goal.startDate, trainingDaysPerWeek: S.goal.days, equipment: S.goal.eq, experience: S.goal.exp, focus: S.goal.focus } : null,
+    dailyTargets: S.targets ? { kcal: S.targets.kcal, proteinG: S.targets.protein, carbsG: S.targets.carbs, fatG: S.targets.fat, steps: S.targets.steps, cardioPerWeek: S.targets.cardio } : null,
+    todayFood: (S.food[t] || []).map(e => `${ML[e.meal]}: ${e.name} (${entryAmount(e)}) ${r0(e.kcal)} kcal, ${r0(e.p)} g protein`),
+    last14Days: days.map(d => { const x = dayTotals(d); return (S.food[d] || []).length ? { date: d, kcal: r0(x.kcal), protein: r0(x.p), carbs: r0(x.c), fat: r0(x.f) } : { date: d, notLogged: true }; }),
+    weight: { recent: sortedWeights().slice(-21), trendKg: ws.last ? r1(ws.last.t) : null, ratePerWeekKg: ws.rate != null ? r1(ws.rate) : null },
+    trainingBlock: bi ? { block: bi.B.no, week: bi.week, days: bi.B.days.map((d, i) => ({ day: i + 1, muscles: dayName(d), exercises: d.ex.map(e => `${exName(e.id)} ${e.sets}x${e.reps}`) })) } : null,
+    recentWorkouts: S.workouts.slice(-8).map(w => ({ date: w.date, name: w.name, minutes: w.dur, exercises: w.ex.map(e => `${exName(e.id)}: ${e.sets.map(s => fmtSet(s, 'kg x ')).join(', ')}`) })),
+    recentCardio: S.cardio.filter(c => c.date >= daysAgo(13)).map(c => ({ date: c.date, type: (CARDIO_BY_ID[c.type] || {}).name, min: c.min, kcal: c.kcal })),
+    diet: S.settings.meals && S.diet ? { style: S.diet.style, eats: S.diet.eats, carbs: S.diet.carbs, proteinShakeScoops: S.diet.shake, mealsPerDay: S.diet.meals } : null,
+    coachFindings: coachInsights().slice(0, 6).map(i => i.t + ': ' + i.d)
+  });
+}
+const AI_SYSTEM = `You are OneFit Coach, the in-app nutrition and training coach of the OneFit app. The user's own logged data is below as JSON. Base every answer on it: cite their actual numbers (calories, protein, weights, sets, dates) and give specific, practical next steps they can do today. Use metric units and Australian English. Keep answers short and scannable: a one-line answer first, then up to 5 short bullet points. Suggest foods they actually eat (see todayFood, diet). Never invent data that is not in the JSON; say what is missing instead. You are not a doctor: for pain, injury, medical conditions or medication, tell them to see a GP or physio. Do not recommend eating below their target calories or losing more than 1% of body weight a week.`;
+async function askCoach(q) {
+  q = String(q || '').trim(); if (!q || UI.chatBusy) return;
+  UI.chatBusy = true;
+  UI.chat.push({ role: 'user', content: q }); UI.chat.push({ role: 'assistant', content: '', pending: true }); paintChat();
+  const msgs = UI.chat.filter(m => !m.pending).slice(-10).map(m => ({ role: m.role, content: m.content }));
+  let text;
+  try {
+    const r = await fetchAI({ model: S.settings.aiModel || 'claude-sonnet-5-5', max_tokens: 900, system: AI_SYSTEM + '\n\nUSER DATA:\n' + coachContext(), messages: msgs });
+    text = r;
+  } catch (e) { text = '⚠︎ ' + e.message; }
+  UI.chat.pop(); UI.chat.push({ role: 'assistant', content: text }); UI.chatBusy = false; paintChat();
+}
+async function fetchAI(body) {
+  let r;
+  try {
+    r = await fetchT('https://api.anthropic.com/v1/messages', 45000, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': S.settings.aiKey.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  } catch (e) { throw new Error("Couldn't reach the AI. Check your connection."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 || r.status === 403) throw new Error('Your API key was not accepted. Check it in Settings.');
+  if (r.status === 429) throw new Error('Too many requests right now. Try again in a minute.');
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'The AI service returned an error (' + r.status + ').');
+  return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() || 'No answer came back. Try asking again.';
+}
+function paintChat() {
+  const box = UI.coachSh && UI.coachSh.querySelector('[data-chat]'); if (!box) return;
+  box.innerHTML = chatHtml();
+  const last = box.lastElementChild; if (last) last.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+A.askQ = el => askCoach(el.dataset.v);
+A.askGo = () => { const i = UI.coachSh && UI.coachSh.querySelector('[data-askin]'); if (!i) return; const v = i.value; i.value = ''; askCoach(v); };
+
+/* ---------- exercise insights ---------- */
+A.exInfo = el => {
+  const id = el.dataset.id, x = EX_BY_ID[id] || { name: exName(id) }, h = exHistory(id);
+  const best = h.reduce((b, s) => s.e1 > (b ? b.e1 : 0) ? s : b, null);
+  const pts = h.filter(s => s.e1 > 0).slice(-12);
+  let chart = '';
+  if (pts.length >= 2) {
+    const W = 320, H = 110, P = 10, lo = Math.min(...pts.map(p => p.e1)), hi = Math.max(...pts.map(p => p.e1)), rg = Math.max(1, hi - lo);
+    const xy = pts.map((p, i) => [P + i * (W - 2 * P) / (pts.length - 1), H - P - (p.e1 - lo) / rg * (H - 2 * P)]);
+    chart = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Estimated one-rep max over time"><path class="trend" d="${xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('')}"/>${xy.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--accent)"/>`).join('')}</svg>
+      <div class="row tiny muted" style="justify-content:space-between;font-weight:600"><span style="flex:none">${fmtDate(pts[0].date, { day: 'numeric', month: 'short' })}</span><span style="flex:none">${fmtDate(pts[pts.length - 1].date, { day: 'numeric', month: 'short' })}</span></div>`;
+  }
+  const change = pts.length >= 2 ? pts[pts.length - 1].e1 - pts[0].e1 : null;
+  openSheet(`${head(x.name)}
+    <div class="chips" style="margin:0 0 10px">${x.g ? `<span class="tag accent">${GL[x.g]}</span>` : ''}${x.tg ? `<span class="tag">${esc(x.tg)}</span>` : ''}${x.eq ? `<span class="tag">${EQ_TAG[x.eq]}</span>` : ''}${x.c ? '<span class="tag">Compound</span>' : ''}</div>
+    ${h.length ? `<div class="statgrid"><div class="stat"><b>${best && best.e1 ? r1(best.e1) : '–'}</b><span>best est. 1RM kg</span></div><div class="stat"><b>${best ? esc(fmtSet(best.top, '×')) : '–'}</b><span>best top set</span></div><div class="stat"><b>${h.length}</b><span>sessions</span></div></div>
+      ${chart ? `<section class="card"><h3>Strength trend<span class="small" style="color:${change >= 0 ? 'var(--accent)' : 'var(--muted)'}">${change >= 0 ? '+' : '−'}${r1(Math.abs(change))} kg</span></h3>${chart}</section>` : ''}
+      <div class="sect">Recent sessions</div>
+      ${h.slice(-6).reverse().map(s => `<div class="kv"><span>${fmtDate(s.date)}</span><b style="font-weight:650;text-align:right">${esc(s.sets.map(q => fmtSet(q, '×')).join(', '))}</b></div>`).join('')}
+      <p class="tiny muted" style="font-weight:550;margin-top:12px">Estimated 1RM uses the Epley formula on sets of 15 reps or fewer.</p>`
+    : `<p class="muted" style="font-weight:550">No sessions yet. After your first one you'll see your best set, estimated max and a strength chart here.</p>`}`);
+};
+
 /* ---------- goal + plan wizard ---------- */
 let W = null;
 function wizSteps() {
@@ -2531,6 +2995,8 @@ function openAbout() {
       <li><b>Weight:</b> daily weigh-ins with a smoothed trend line, weekly rate and a projected goal date.</li>
       <li><b>Training:</b> your own split, at least 4 exercises for each day's main muscle, a library of ${new Set(EX.map(e => e.id)).size} exercises across ${MUSCLES.length} muscle groups with variations for each part of the muscle. Add, remove or swap anything; sets, reps, rest timer and last-time numbers.</li>
       <li><b>Meals (optional):</b> switch on in Settings. Tell it what you eat (veg, eggs, chicken, beef, carbs, protein shakes) and it suggests a day of meals that hits your calories and protein, shows how much of each protein food you need, and what to eat if you skip a meal. It only suggests: you log what you actually eat in Food.</li>
+      <li><b>Coach:</b> a daily briefing worked out on your phone from your own logs. It covers protein pacing, whether your weight trend matches the plan (and adjusts calories if it stalls), when to add weight to a lift, weekly sets per muscle, cardio left, weekend habits and streaks. It also gives you a 0–100 goal score and a week-on-week review. With your own Claude API key you can chat with an AI coach that reads the same data.</li>
+      <li><b>Strength tracking:</b> tap any exercise to see your best set, estimated one-rep max and strength trend. Personal bests are flagged as you train.</li>
       <li><b>Coaching:</b> calorie, macro, cardio and step targets from your goal, with warnings when a goal is too fast. Every 4 weeks it checks in and builds a fresh block.</li></ul>
     <h4>How it's built</h4><ul>
       <li>A single HTML file with no server and no account. Everything you log is stored on this phone (browser storage). Use Settings › Export backup to keep a copy.</li>
@@ -2543,6 +3009,7 @@ function openAbout() {
 
 /* ---------- guided tour ---------- */
 const TOUR = [
+  { tab: 'food', sel: '#tourCoach', t: 'Your coach', d: 'Every day the coach reads your food, weight and training logs and tells you the one thing that matters most right now. Tap it for the full briefing, your goal score and the weekly review.' },
   { tab: 'food', sel: '#tourSearch', t: 'Search any food', d: 'Type a food, brand or dish. Results come from your foods, the built-in basics, Open Food Facts and USDA.' },
   { tab: 'food', sel: '.scanbtn', t: 'Scan a barcode', d: 'Point the camera at a packet. Calories and macros fill in by themselves.' },
   { tab: 'food', sel: '#tourMic', t: 'Log by voice', d: 'Tap the mic and say "two eggs and a banana for breakfast" or "I weigh 89.5".' },
@@ -2728,6 +3195,12 @@ A.settings = () => {
     <section class="card"><h3>Plan</h3>
       <button class="btn ghost" data-act="wcheckin">Change goal, focus or split</button><p class="tiny muted" style="font-weight:550">Starts a fresh 4-week block today. To change only the days, use Edit split on the Train tab.</p>
       <button class="btn ghost" data-act="wfull">Edit my details</button></section>
+    <section class="card"><h3><span style="display:inline-flex;gap:8px;align-items:center">${ic('spark', 'sm')} Coach AI</span> <span class="tag ${aiReady() ? 'accent' : ''}">${aiReady() ? 'Connected' : 'Optional'}</span></h3>
+      <p class="small muted" style="margin:-4px 0 0;font-weight:550">The Coach briefing works without this. Add a Claude API key to also chat with an AI coach that reads your logs. Get one at console.anthropic.com; usage is billed to your Anthropic account.</p>
+      <label class="field"><span>Claude API key</span><input class="input" type="password" data-k="aikey" value="${esc(S.settings.aiKey || '')}" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="field"><span>Model</span><div class="seg" data-aimodel>${[['claude-sonnet-5-5', 'Sonnet (smarter)'], ['claude-haiku-5-5', 'Haiku (cheaper)']].map(([v, l]) => `<button data-v="${v}" class="${(S.settings.aiModel || 'claude-sonnet-5-5') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <button class="btn ghost" data-k="aitest">Test connection</button>
+      <p class="tiny muted" style="font-weight:550">Your key is stored only on this phone and sent only to Anthropic.</p></section>
     <section class="card"><h3>Food search</h3>
       <label class="field"><span>USDA API key (optional)</span><input class="input" data-k="usda" value="${esc(S.settings.usdaKey)}" placeholder="Using the demo key" autocomplete="off" autocapitalize="off"></label>
       <p class="tiny muted" style="font-weight:550">Generic foods come from USDA FoodData Central. The demo key allows only a few searches an hour; get a free key at api.data.gov/signup and paste it here. Products and barcodes use Open Food Facts and need no key.</p></section>
@@ -2746,6 +3219,16 @@ A.settings = () => {
     render();
     if (S.settings.meals) { toast('Meals tab added'); if (!S.diet) setTimeout(() => openDiet(() => { closeAllSheets(); UI.tab = 'meals'; UI.mdate = today(); render(true); }), 250); }
     else toast('Meals tab removed');
+  });
+  q('aikey').addEventListener('change', e => { S.settings.aiKey = e.target.value.trim(); save(); toast(S.settings.aiKey ? 'API key saved' : 'API key removed'); });
+  sh.querySelector('[data-aimodel]').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.settings.aiModel = b.dataset.v; save(); $$('[data-aimodel] button', sh).forEach(x => x.classList.toggle('on', x === b)); });
+  q('aitest').addEventListener('click', async () => {
+    S.settings.aiKey = q('aikey').value.trim(); save();
+    if (!S.settings.aiKey) { toast('Paste your API key first'); return; }
+    q('aitest').textContent = 'Testing…';
+    try { await fetchAI({ model: S.settings.aiModel || 'claude-sonnet-5-5', max_tokens: 10, messages: [{ role: 'user', content: 'Reply with OK' }] }); toast('Connected. Ask Coach AI is ready.'); }
+    catch (er) { toast(er.message); }
+    q('aitest').textContent = 'Test connection';
   });
   q('usda').addEventListener('change', e => { S.settings.usdaKey = e.target.value.trim(); queryCache.clear(); save(); toast('Saved'); });
   q('saveT').addEventListener('click', () => {
@@ -2807,15 +3290,16 @@ function onInput(e) {
     W.d[t.dataset.w] = t.value;
     if (wizSteps()[W.i] === 'target') { const h = W.sh.querySelector('[data-whint]'); if (h) h.innerHTML = targetHint(); $$('[data-k="weeks"].chip', W.sh).forEach(c => c.classList.toggle('on', +c.dataset.v === +W.d.weeks)); }
   }
-  if (t.dataset.wf && S.active) {
-    const ex = S.active.ex[+t.dataset.wx], set = ex && ex.sets[+t.dataset.ws];
-    if (set) { set[t.dataset.wf] = t.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+  if (t.dataset.wf && S.active && !t.readOnly) {
+    const ex = S.active.ex[+t.dataset.wx], s0 = ex && ex.sets[+t.dataset.ws];
+    const set = s0 && t.dataset.wd != null ? (s0.drops || [])[+t.dataset.wd] : s0;
+    if (set && !set.done) { set[t.dataset.wf] = t.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
   }
 }
 function init() {
   migrate(); save();
   applyTheme();
-  $('#btnMenu').innerHTML = ic('menu');
+  $('#btnMenu').innerHTML = ic('menu'); $('#btnCoach').innerHTML = ic('spark');
   $('#scanClose').innerHTML = ic('close'); $('#scanTorch').innerHTML = ic('torch');
   $('#scanClose').addEventListener('click', stopScanner);
   $('#scanTorch').addEventListener('click', toggleTorch);
